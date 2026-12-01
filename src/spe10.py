@@ -75,7 +75,11 @@ def predict(dirs):
         if not (d / "model.pt").exists(): continue
         old = dict(np.load(d / "preds_spe10.npz")) if (d / "preds_spe10.npz").exists() else {}
         if all(s in old for s in SETS): continue
-        ck = torch.load(d / "model.pt", map_location="cpu", weights_only=False); m = json.load(open(d / "metrics.json"))
+        try:
+            ck = torch.load(d / "model.pt", map_location="cpu", weights_only=False)
+        except Exception as e:
+            print("unreadable model.pt", d.name, repr(e), flush=True); continue
+        m = json.load(open(d / "metrics.json"))
         S.LOGK, S.EQUIV, S.DROP = m.get("log_kappa", False), m.get("scale_equiv", False), True
         a = argparse.Namespace(**ck["spec"])
         model = T.build_model(a, a.res) if ck["arch"] in ("fno", "mlp") else get_stage4_model(ck["arch"])
@@ -101,7 +105,7 @@ def score(outjson, groups):
         for s in [s for s in SETS if s not in res[g] and all(s in p for p in pp)]:
             K, G = Z[s]["kappa128"].astype(np.float64), Z[s]["u128"].astype(np.float64)
             res[g][s] = drop.score_set(np.stack([p[s] for p in pp]).astype(np.float64), K, G)
-        print(f"{g:18s} " + " ".join(f"{s}: p {res[g][s]['p']*100:.2f} keff {res[g][s]['keff']*100:.1f} t95 {res[g][s]['t95']*100:.1f} |" for s in SETS), flush=True)
+        print(f"{g:18s} " + " ".join(f"{s}: p {res[g][s]['p']*100:.2f} keff {res[g][s]['keff']*100:.1f} t95 {res[g][s]['t95']*100:.1f} |" for s in SETS if s in res[g]), flush=True)
         json.dump(res, open(outjson, "w"), indent=1)
 
 
