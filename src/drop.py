@@ -175,9 +175,20 @@ def rel(a, b):
     return np.abs(a - b) / np.abs(b)
 
 
+def keff_readouts(u, k):
+    """Effective permeability read four ways; all agree on the converged solution (within 0.3%). outlet = last-column
+    flux (the original metric), inlet, median over interior vertical sections, and dissipated energy sum T (du)^2."""
+    u = np.asarray(u, np.float64); k = np.asarray(k, np.float64)
+    qx, _ = faces(u, k); sec = qx.sum(-2)
+    hx = 2 * k[..., :, 1:] * k[..., :, :-1] / (k[..., :, 1:] + k[..., :, :-1]); hy = 2 * k[..., 1:, :] * k[..., :-1, :] / (k[..., 1:, :] + k[..., :-1, :])
+    E = (hx * (u[..., :, 1:] - u[..., :, :-1]) ** 2).sum((-1, -2)) + (hy * (u[..., 1:, :] - u[..., :-1, :]) ** 2).sum((-1, -2)) \
+        + (2 * k[..., :, 0] * (1 - u[..., :, 0]) ** 2).sum(-1) + (2 * k[..., :, -1] * u[..., :, -1] ** 2).sum(-1)
+    return {"outlet": sec[..., -1], "inlet": sec[..., 0], "section": np.median(sec[..., 1:-1], -1), "energy": E}
+
+
 def score_set(P, K, G, P_ref=2000):
     """P (S, M, N, N) predictions of S seeds; returns mean errors over seeds and maps."""
-    ref = downstream(G, K, P_ref); qx_t, qy_t = faces(G, K); out = []; cb, bx, by = band(K)
+    ref = downstream(G, K, P_ref); qx_t, qy_t = faces(G, K); out = []; cb, bx, by = band(K); k_ref = keff_readouts(G, K)["outlet"]
     for p in P:
         d = downstream(p, K, P_ref); qx, qy = faces(p, K)
         num = np.sqrt(((qx - qx_t) ** 2).sum((1, 2)) + ((qy - qy_t) ** 2).sum((1, 2)))
@@ -185,7 +196,11 @@ def score_set(P, K, G, P_ref=2000):
         lt = np.abs(np.log(d["t"] / ref["t"]))
         ex, ey = (qx - qx_t) ** 2, (qy - qy_t) ** 2
         bshare = ((ex * bx).sum((1, 2)) + (ey * by).sum((1, 2))) / np.maximum(ex.sum((1, 2)) + ey.sum((1, 2)), 1e-30)
-        out.append({"p": np.linalg.norm((p - G).reshape(len(G), -1), axis=1) / np.linalg.norm(G.reshape(len(G), -1), axis=1),
+        kr = keff_readouts(p, K)
+        ni = np.sqrt(((qx - qx_t)[..., :, 2:-2] ** 2).sum((1, 2)) + ((qy - qy_t)[..., :, 2:-2] ** 2).sum((1, 2)))
+        di = np.sqrt((qx_t[..., :, 2:-2] ** 2).sum((1, 2)) + (qy_t[..., :, 2:-2] ** 2).sum((1, 2)))
+        out.append({**{f"keff_{n}": rel(v, k_ref) for n, v in kr.items()}, "q_interior": ni / di,
+                    "p": np.linalg.norm((p - G).reshape(len(G), -1), axis=1) / np.linalg.norm(G.reshape(len(G), -1), axis=1),
                     "q": num / den, "keff": rel(d["keff"], ref["keff"]), "keff_inout": np.abs(d["keff"] / d["keff_in"] - 1),
                     "t5": lt[:, 0], "t50": lt[:, 1], "t95": lt[:, 2], "lost": d["lost"], "band_share": bshare, "band_area": cb.mean((1, 2))})
     agg = {key: float(np.mean([np.nanmean(np.where(np.isfinite(o[key]), o[key], np.nan)) for o in out])) for key in out[0]}
