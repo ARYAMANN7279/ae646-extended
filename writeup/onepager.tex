@@ -5,16 +5,16 @@
 \setlist{nosep,leftmargin=1.2em}
 \titleformat{\section}{\normalsize\bfseries}{}{0pt}{}\titlespacing*{\section}{0pt}{6pt}{2pt}
 \pagestyle{empty}
-\begin{document}
+\begin{document}\sloppy
 \begin{center}
-{\large\bfseries Accurate pressure, wrong flow: downstream errors of Darcy neural operators}\\[2pt]
+{\large\bfseries Accurate pressure, misplaced flow: what Darcy neural-operator scores miss}\\[2pt]
 Aryamann Srivastava, Varun Sathaye, Atishay Jain, Vedant S. Tiwari, IIT Kanpur
 \end{center}
 
 \section{Research gap}
 Neural operators for steady Darcy flow are trained and ranked on PDEBench by the relative $L^2$ error of the pressure.
-Applications use the flux $q=-\kappa\nabla u$: effective permeability, travel times, transport. No published work tests
-whether pressure accuracy carries over to these quantities, or which training choices make it do so. Related work stops
+Applications use the flux $q=-\kappa\nabla u$: effective permeability, travel times, transport. We found no work that measures how
+pressure accuracy carries over to these quantities against converged references, or how the readout changes the answer. Related work stops
 short: FlowGuard (2026) re-solves the PDEBench labels but scores pressure only; Boon et al.\ (2023) show flux and pressure
 errors diverge for reduced-order Darcy models, not neural operators; Chakraborty and Chen (2026) show better field scores
 can mean worse physics, for airfoils; Sobolev and $H^1$ training (Zhang et al.\ 2026) is not evaluated on flux or
@@ -27,7 +27,7 @@ downstream quantities.
 non-convergence), confirming FlowGuard; all models are trained and scored on converged labels.
 \item \textbf{Flux metric.} Conservative two-point face fluxes and the interface band (cells within two of a permeability jump).
 \item \textbf{Downstream metrics.} A pressure-drop problem on the same maps; from each predicted pressure we compute the
-effective permeability $k_{\mathrm{eff}}$ and flux-weighted breakthrough times by semi-analytical (Pollock) particle tracking.
+effective permeability $k_{\mathrm{eff}}$ (outlet, interior-section and energy readouts) and flux-weighted breakthrough times by semi-analytical (Pollock) particle tracking.
 \item \textbf{Controlled comparison.} FNO, U-Net, DeepONet; $L^2$, $H^1$, a PDE-residual loss, a permeability-weighted face-flux loss and both combined;
 three seeds; in-distribution and shifted test sets (contrast, phase count, roughness, permeability level) and SPE10 geology.
 \end{enumerate}
@@ -35,28 +35,25 @@ three seeds; in-distribution and shifted test sets (contrast, phase count, rough
 \section{Findings so far}
 \begin{itemize}
 \item FNO and U-Net with 0.33\% and 0.23\% pressure error have 8.9\% and 5.4\% flux error, concentrated at permeability jumps.
-\item With the $L^2$ loss, 0.2\% pressure error gives 9 to 14\% $k_{\mathrm{eff}}$ error. Over 48 trained FNO and U-Net models,
-pressure and $k_{\mathrm{eff}}$ rankings are anti-correlated (Kendall $\tau=-0.34$); the best-pressure model ranks 38th on $k_{\mathrm{eff}}$.
-\item $H^1$ gives the best pressure but 3.3 to 8.0\% $k_{\mathrm{eff}}$ error (weights 0.3 to 3). Losses that enforce conservative fluxes fix this:
-a PDE-residual (PINO-style) loss gives 1.4 to 2.0\% $k_{\mathrm{eff}}$; the face-flux loss gives at most 1.3\% $k_{\mathrm{eff}}$ and
-at most 2.4\% late-breakthrough error at the same pressure error, with no architecture change.
-\item On maps from an independent generator: 9 to 24\% $k_{\mathrm{eff}}$ error with flux-conserving losses, 52 to 894\% with $L^2$ and $H^1$.
-On 680 real-geology maps cut from SPE10, all models degrade, flux-conserving losses least (13 to 81\% against 38 to 2881\%).
-\item Combining residual and face-flux losses gives no further gain on the test set. DeepONet (1.5\% pressure error) is
-not rescued by any loss ($k_{\mathrm{eff}}$ 21 to 77\%); residual and face-flux losses raise its pressure error eightfold.
-\item Why: $H^1$ matches gradients without weighting by permeability; both successful losses weight errors by permeability.
+\item Pressure-drop problem, $L^2$ loss: 0.17 to 0.26\% pressure error with 11 to 15\% face-flux error and 10 to 12\% late-breakthrough
+($t_{95}$) error. Over 48 FNO and U-Net models, pressure and flux errors rank weakly alike (Kendall $\tau=0.26$).
+\item $H^1$ and PDE-residual losses cut flux error to 2.4 to 4.2\%. The face-flux loss is lowest: 1.7 to 2.9\% flux and 1.7 to 2.4\% $t_{95}$,
+modestly ahead of the best of three $H^1$ weights.
+\item \textbf{Readout matters} (one seed): the same $L^2$ predictions give 8 to 13\% $k_{\mathrm{eff}}$ error at the outlet but below 0.6\%
+from an interior section or from dissipated energy. Total flow is nearly right; its placement is not.
+\item Independent generator, face-flux error: 36 to 194\% ($L^2$), 16 to 22\% ($H^1$), 8 to 16\% (face-flux loss). On SPE10 maps all
+models exceed 20\%. DeepONet stays above 40\% flux error with every loss.
 \end{itemize}
 \begin{center}\includegraphics[width=0.95\textwidth]{fig_drop.pdf}\end{center}
 
 \section{Novelty}
-First measurement of how pressure error in Darcy neural operators translates into flux, effective-permeability and
-breakthrough-time error against converged references, and first comparison of training losses on those quantities.
-The label re-solve builds on FlowGuard; the scaling normalisation used for shifted permeability levels is from
-Neural Green's Operators (2026). Neither is claimed as new.
+Measurement, against converged references, of how pressure error in Darcy neural operators translates into flux and
+breakthrough-time error, a comparison of training losses on those quantities, and evidence that the $k_{\mathrm{eff}}$ readout
+changes the conclusion. Flux-aware and Sobolev training are not new. The label re-solve builds on FlowGuard; the scaling
+normalisation used for shifted permeability levels is from Neural Green's Operators (2026).
 
 \section{Why it matters}
-Surrogates are adopted for upscaling, groundwater and reservoir screening, where $k_{\mathrm{eff}}$ and arrival times are
-the outputs. A model chosen by pressure error can be the worse one for these uses. We give the community converged labels,
-a downstream benchmark and a one-line loss change, and propose flux and downstream errors as standard metrics.
-Target: ERCOFTAC ML4Fluids workshop, Florence, April 2027 (abstract due 4 December 2026).
+Surrogates are proposed for upscaling, groundwater and reservoir screening, where local flow and arrival times matter.
+We offer converged labels, a downstream benchmark and a loss change, and propose that benchmarks report flux and transport
+errors and state the readout. Target: ERCOFTAC ML4Fluids workshop, Florence, April 2027 (abstract due 31 December 2026).
 \end{document}
