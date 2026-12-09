@@ -35,11 +35,11 @@ three seeds; in-distribution and shifted test sets (contrast, phase count, rough
 \section{Findings so far}
 \begin{itemize}
 \item FNO and U-Net with 0.33\% and 0.23\% pressure error have 8.9\% and 5.4\% flux error, concentrated at permeability jumps.
-\item Pressure-drop problem, $L^2$ loss: 0.17 to 0.26\% pressure error with 11 to 15\% face-flux error and 10 to 12\% late-breakthrough
+\item Pressure-drop problem, $L^2$ loss: 0.17 to 0.26\% pressure error with over 10\% face-flux error and 8 to 12\% late-breakthrough
 ($t_{95}$) error. Over 48 FNO and U-Net models, pressure and flux errors rank weakly alike (Kendall $\tau=0.26$).
 \item $H^1$ and PDE-residual losses cut flux error to 2.4 to 4.2\%. The face-flux loss is lowest: 1.7 to 2.9\% flux and 1.7 to 2.4\% $t_{95}$,
 modestly ahead of the best of three $H^1$ weights.
-\item \textbf{Readout matters} (one seed): the same $L^2$ predictions give 8 to 13\% $k_{\mathrm{eff}}$ error at the outlet but below 0.6\%
+\item \textbf{Readout matters} (retrained, three seeds): the same $L^2$ predictions give 9 to 13\% $k_{\mathrm{eff}}$ error at the outlet but below 0.6\%
 from an interior section or from dissipated energy. Total flow is nearly right; its placement is not.
 \item Independent generator, face-flux error: 36 to 194\% ($L^2$), 16 to 22\% ($H^1$), 8 to 16\% (face-flux loss). On SPE10 maps all
 models exceed 20\%. DeepONet stays above 40\% flux error with every loss.

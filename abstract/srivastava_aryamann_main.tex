@@ -24,15 +24,15 @@ solver; the published labels deviate by 5.8\% on average. On a pressure-drop pro
 fluxes, particle-tracking breakthrough times and effective permeability $k_{\mathrm{eff}}$ for FNO~\cite{fno} and
 U-Net~\cite{unet} (three seeds).
 
-\textbf{Flux and transport.} With the $L^2$ loss, 0.17 to 0.26\% pressure error comes with 11 to 15\% face-flux error and
-10 to 12\% error in late breakthrough $t_{95}$ (Fig.~\ref{fig:main}). Over 48 models, pressure and flux errors rank
+\textbf{Flux and transport.} With the $L^2$ loss, 0.17 to 0.26\% pressure error comes with over 10\% face-flux error and
+8 to 12\% error in late breakthrough $t_{95}$ (Fig.~\ref{fig:main}). Over 48 models, pressure and flux errors rank
 weakly alike (Kendall $\tau=0.26$); the best-pressure model is 19th on flux. An $H^1$ loss~\cite{sobolevfno} or a
 PDE-residual loss~\cite{pino} cuts flux error to 2.4 to 4.2\%. A permeability-weighted face-flux loss gives the lowest,
 1.7 to 2.9\%, with 1.7 to 2.4\% on $t_{95}$, ahead of the best of three $H^1$ weights. DeepONet~\cite{deeponet} stays
 above 40\% flux error with every loss.
 
-\textbf{Readout.} The same $L^2$ predictions give 8 to 13\% $k_{\mathrm{eff}}$ error when the flow is read at the outlet,
-but below 0.6\% from an interior section or from dissipated energy (one seed). Total flow is nearly right; its placement
+\textbf{Readout.} The same $L^2$ predictions give 9 to 13\% $k_{\mathrm{eff}}$ error when the flow is read at the outlet,
+but below 0.6\% from an interior section or from dissipated energy (retrained, three seeds). Total flow is nearly right; its placement
 is not. 
 
 \textbf{Shift.} On maps from an independent generator, face-flux error is 36 to 194\% with $L^2$, 16 to 22\% with $H^1$ and
