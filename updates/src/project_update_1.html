@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  @page {
+    size: A4;
+    margin: 16mm 18mm 16mm 18mm;
+    @bottom-left {
+      content: "Darcy Flow Extended · Status & Next Steps";
+      font-family: Georgia, "Times New Roman", Times, serif;
+      font-size: 8pt;
+      color: #444444;
+    }
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font-family: Georgia, "Times New Roman", Times, serif;
+      font-size: 8pt;
+      color: #444444;
+    }
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: Georgia, "Times New Roman", Times, serif;
+    font-size: 9.8pt;
+    line-height: 1.48;
+    color: #000000;
+    background: #ffffff;
+    margin: 0;
+    padding: 0;
+  }
+
+  .header {
+    border-bottom: 1.5pt solid #000000;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+
+  .kicker {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 8pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #000000;
+    margin-bottom: 3px;
+  }
+
+  h1 {
+    font-size: 16.5pt;
+    font-weight: 700;
+    color: #000000;
+    margin: 0 0 5px 0;
+    line-height: 1.18;
+  }
+
+  .authors {
+    font-size: 9.5pt;
+    font-weight: 700;
+    color: #000000;
+    margin-bottom: 1px;
+  }
+
+  .affiliation {
+    font-size: 8.5pt;
+    color: #222222;
+    font-style: italic;
+  }
+
+  h2 {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 10.5pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #000000;
+    margin: 13px 0 6px 0;
+    padding-bottom: 2px;
+    border-bottom: 0.75pt solid #000000;
+  }
+
+  p {
+    margin: 0 0 6px 0;
+    text-align: justify;
+  }
+
+  ul {
+    margin: 3px 0 8px 0;
+    padding-left: 17px;
+  }
+
+  li {
+    margin-bottom: 4px;
+    text-align: justify;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 7px 0 10px 0;
+    font-size: 8.9pt;
+  }
+
+  th {
+    border-top: 1pt solid #000000;
+    border-bottom: 1pt solid #000000;
+    background: #ffffff;
+    color: #000000;
+    text-align: left;
+    padding: 5px 7px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-weight: 700;
+  }
+
+  td {
+    padding: 5px 7px;
+    border-bottom: 0.5pt solid #999999;
+    vertical-align: top;
+  }
+
+  tr:last-child td {
+    border-bottom: 1pt solid #000000;
+  }
+
+  .note-box {
+    border: 0.75pt solid #000000;
+    padding: 7px 10px;
+    margin: 8px 0 10px 0;
+    font-size: 9.1pt;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="kicker">Darcy Flow Extended · Research Update &amp; Next Steps</div>
+  <h1>From Pressure Prediction to Flow Redistribution in Neural Surrogates</h1>
+  <div class="authors">Aryamann Srivastava, Varun Sathaye, Atishay Jain, Vedant S. Tiwari</div>
+  <div class="affiliation">Indian Institute of Technology Kanpur, India &middot; December 2026</div>
+</div>
+
+<h2>1. Current Status</h2>
+<p>
+  Most machine learning models for Darcy flow are judged only by how well they predict pressure. From our physics checks, internal model tests, and solver experiments, we found a clear problem: <strong>a model can get the pressure almost right and still get the actual fluid path wrong after a local change in permeability.</strong>
+</p>
+<p>
+  In particular, checking only the total flow leaving the outlet is misleading. When there are two competing paths, two small changes can cancel out at the outlet while pushing much more fluid through one branch and less through the other, which also changes tracer arrival times. By swapping internal model layers during a local edit, we saw that flux-trained models do carry some local flow information on simple synthetic channels, though this does not yet transfer well to realistic rock maps (SPE10). On the solver side, reusing exact local matrix parts works well when the same region is edited repeatedly, but loses its speed advantage when edits happen in new locations every time.
+</p>
+
+<h2>2. How We Plan to Extend This</h2>
+<p>
+  <strong>Main Question:</strong> <em>What do neural models actually learn about how flow shifts between paths when a local permeability change leaves the total outlet flow almost the same?</em> We want to build the next phase of the project around this flow-shift test, using exact finite-volume solvers for ground truth and clearly marking where solver speedups work and where they do not.
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="width: 22%;">Step</th>
+      <th style="width: 47%;">What We Will Do</th>
+      <th style="width: 31%;">What Success Looks Like</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>1. Lock the Test Set</strong></td>
+      <td>Finalize the exact pairs of edits (both outlet-matched and unmatched), grouped by channel shape and rock type. Measure flow direction and size in each branch as the main check (with tracer time as a secondary check), alongside finite-volume and classical solver baselines.</td>
+      <td>One fixed test set with agreed metrics and reliable ground-truth numbers.</td>
+    </tr>
+    <tr>
+      <td><strong>2. Check Internal Signals</strong></td>
+      <td>Compare pressure-only, static-flux, and paired-response training on FNO and U-Net across multiple random seeds. Run both forward swaps and reverse swaps against random and shifted controls.</td>
+      <td>See the same directional branch-flow effect across all seeds and unseen channel shapes before making strong claims.</td>
+    </tr>
+    <tr>
+      <td><strong>3. Test Transfer &amp; Speed</strong></td>
+      <td>Move from synthetic channels to raw SPE10 rock maps and another rock dataset if available. Test step-by-step edits separately, and keep repeated-edit vs. one-time-edit solver timings separate.</td>
+      <td>Clearly report weak transfer on complex rock or slower one-time solves as real limits of the method.</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="note-box">
+  <strong>Compute &amp; Next Steps:</strong> We will run the smaller, fixed comparisons on a local GPU first, and use limited shared lab GPU time for larger models, more random seeds, and higher-resolution tests. Finite-volume ground truths and classical solver timings will run on CPU. Our immediate goal is one clear summary figure, a locked test set, and an agreed main claim to guide the rest of the project.
+</div>
+
+<h2>3. Progress Made So Far</h2>
+<ul>
+  <li><strong>Physics &amp; Label Check:</strong> Re-solving the standard 128&times;128 PDEBench Darcy maps with our own finite-volume solver showed the published labels are off by 4.9% (5.8% across the re-solved split, while our solver self-converges to 0.06%). On a fixed pressure-drop setup, small pressure errors hide large flow errors: <em>L</em><sup>2</sup>-trained FNO (0.26% pressure error) had 15.4% flux error and U-Net (0.17%) had 10.8%, while gradient/flux losses cut flux error to 1.7–3.4%. Across 48 models, pressure and flux rankings barely match (Kendall &tau; = 0.26). Measuring effective permeability at the outlet gave 9–13% error vs. &lt;0.6% inside the domain, and errors went above 20% on SPE10.</li>
+  <li><strong>Internal Model Tests (Activation Swaps):</strong> Simple linear probes on middle layers did not beat random controls (0.309 and 0.289 vs. 0.325 and 0.287). Moving to local activation swaps on 36 straight and bent channels, response-trained FNO beat all controls at every edit strength (4&times; bent-channel scores: 0.173 and 0.118 vs. &minus;0.012 / &minus;0.011), and U-Net beat pressure-only training and all controls in 71 out of 72 tests.</li>
+  <li><strong>Branch Flow &amp; SPE10 Tests:</strong> In outlet-matched edits where total outlet flow barely changes (~0%), opposing branch shifts (e.g., +14.1% in the main trunk vs. &minus;14.1% in the bypass) changed median tracer arrival time by &gt;5% in 9 of 12 cases. Adding a loss on the swapped response lowered branch-flow error on synthetic channels, while zero-shot transfer to raw SPE10 rock maps stayed weak even after adapting on 24 layers.</li>
+  <li><strong>Solver Follow-Up:</strong> Neural initial guesses did not consistently beat classical solvers in wall-clock time on SPE10 (e.g., 36.9 vs. 36.1 ms/pair against Jacobi-line). Reusing exact local matrix parts with adjoint stopping beat cached GMRES across 5,376 repeated edits (94.6 s known-count and 139.7 s count-blind vs. 439.3 s GMRES), but was ~29% slower across 896 mostly one-time edits (139.3 s vs. 107.7 s GMRES).</li>
+</ul>
+
+</body>
+</html>

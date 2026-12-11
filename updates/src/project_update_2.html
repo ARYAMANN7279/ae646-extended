@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  @page {
+    size: A4;
+    margin: 15mm 17mm 15mm 17mm;
+    @bottom-left {
+      content: "Darcy Flow Extended · Project Update 2";
+      font-family: Georgia, "Times New Roman", Times, serif;
+      font-size: 8pt;
+      color: #444444;
+    }
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font-family: Georgia, "Times New Roman", Times, serif;
+      font-size: 8pt;
+      color: #444444;
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: Georgia, "Times New Roman", Times, serif;
+    font-size: 9.4pt;
+    line-height: 1.44;
+    color: #000000;
+    background: #ffffff;
+    margin: 0;
+    padding: 0;
+  }
+
+  .header {
+    border-bottom: 1.5pt solid #000000;
+    padding-bottom: 7px;
+    margin-bottom: 10px;
+  }
+
+  .kicker {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 7.8pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 3px;
+  }
+
+  h1 {
+    font-size: 16pt;
+    font-weight: 700;
+    margin: 0 0 4px 0;
+    line-height: 1.18;
+  }
+
+  .authors {
+    font-size: 9.3pt;
+    font-weight: 700;
+    margin-bottom: 1px;
+  }
+
+  .affiliation {
+    font-size: 8.3pt;
+    color: #222222;
+    font-style: italic;
+  }
+
+  h2 {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 10.2pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin: 11px 0 5px 0;
+    padding-bottom: 2px;
+    border-bottom: 0.75pt solid #000000;
+  }
+
+  p {
+    margin: 0 0 5px 0;
+    text-align: justify;
+  }
+
+  ul {
+    margin: 3px 0 7px 0;
+    padding-left: 16px;
+  }
+
+  li {
+    margin-bottom: 4px;
+    text-align: justify;
+  }
+
+  .fig-box {
+    border: 0.75pt solid #000000;
+    padding: 6px 8px;
+    margin: 8px 0 9px 0;
+    text-align: center;
+  }
+
+  .fig-box img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .caption {
+    font-size: 8.2pt;
+    color: #222222;
+    text-align: left;
+    margin-top: 4px;
+    line-height: 1.35;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 6px 0 9px 0;
+    font-size: 8.5pt;
+  }
+
+  th {
+    border-top: 1pt solid #000000;
+    border-bottom: 1pt solid #000000;
+    text-align: left;
+    padding: 4px 6px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-weight: 700;
+  }
+
+  td {
+    padding: 4px 6px;
+    border-bottom: 0.5pt solid #999999;
+    vertical-align: top;
+  }
+
+  tr:last-child td {
+    border-bottom: 1pt solid #000000;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="kicker">Darcy Flow Extended · Project Update 2</div>
+  <h1>Flow Redistribution, Internal Signals, and Transfer Limits in Darcy Surrogates</h1>
+  <div class="authors">Aryamann Srivastava, Varun Sathaye, Atishay Jain, Vedant S. Tiwari</div>
+  <div class="affiliation">Indian Institute of Technology Kanpur, India &middot; December 2026</div>
+</div>
+
+<h2>1. Current Status</h2>
+<p>
+  We have now locked the synthetic flow-redistribution benchmark and completed our multi-seed GPU experiments comparing FNO and U-Net across three training setups, along with 256&times;256 resolution scaling, raw-contrast rock transfer, and solver timing checks.
+</p>
+<p>
+  The results give a clear, consistent picture: <strong>models trained only on pressure miss how fluid shifts between competing paths, even when total outlet flow looks right.</strong> Training with paired flow responses teaches FNO a localized internal representation that reliably shifts downstream branch flow in the right direction—both in ordinary predictions and under forward/reverse layer swaps—and even transfers zero-shot to a 256&times;256 grid. In contrast, U-Net only shows a partial swap signal at its deepest bottleneck layer and fails when tested zero-shot on a finer 256&times;256 grid. Transfer from synthetic channels to extreme raw-contrast rock maps remains weak, clearly marking the outer boundary of what channel-trained surrogates can generalize to.
+</p>
+
+<div class="fig-box">
+  <img src="../../writeup/fig_redistribution.png" alt="Summary Figure">
+  <div class="caption">
+    <strong>Figure 1.</strong> (a) Exact streamwise flux change (&Delta;<em>q<sub>x</sub></em>) on a locked outlet-matched edit: trunk flow rises while bypass flow drops, keeping total outlet change near zero. (b) FNO local activation-swap scores across 3 random seeds: paired-response training achieves strong positive forward and reverse scores while beating shifted controls. (c) Relative wall-clock cost of exact local matrix reuse vs. cached GMRES over 64 edits when setup time is charged directly.
+  </div>
+</div>
+
+<h2>2. How We Plan to Extend This</h2>
+<p>
+  With the locked channel benchmark and 3-seed GPU findings in place, the next steps focus on closing the remaining geological and solver gaps:
+</p>
+<ul>
+  <li><strong>Multi-contrast rock training:</strong> Because raw-contrast rock transfer failed from synthetic channels alone, train and evaluate directly with multi-decade permeability maps (using real SPE10 slices) rather than expecting zero-shot transfer.</li>
+  <li><strong>Amortized solver cohorts:</strong> Measure exact local reuse over long edit streams (hundreds to thousands of repeated edits per region) so the upfront cache setup cost is clearly separated from per-edit savings, alongside one-off edit limits.</li>
+  <li><strong>Complete manuscript package:</strong> Consolidate the locked test set, paired summary figure, and measured scope boundaries into our main writeup.</li>
+</ul>
+
+<h2>3. Progress Made So Far</h2>
+<table>
+  <thead>
+    <tr>
+      <th style="width: 26%;">Experiment (3-Seed Mean)</th>
+      <th style="width: 14%;">Flux Err</th>
+      <th style="width: 22%;">Forward / Matched Swap</th>
+      <th style="width: 17%;">Reverse Restore</th>
+      <th style="width: 21%;">Branch Sign (Ord / Swap)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>FNO (Pressure only)</strong></td>
+      <td>19.1%</td>
+      <td>+0.044 / +0.020</td>
+      <td>+0.023</td>
+      <td>98.6% / 40.3%</td>
+    </tr>
+    <tr>
+      <td><strong>FNO (Static flux)</strong></td>
+      <td>8.1%</td>
+      <td>+0.150 / +0.199</td>
+      <td>+0.149</td>
+      <td>88.9% / 36.1%</td>
+    </tr>
+    <tr>
+      <td><strong>FNO (Paired response)</strong></td>
+      <td><strong>7.8%</strong></td>
+      <td><strong>+0.830 / +0.840</strong></td>
+      <td><strong>+0.817</strong></td>
+      <td><strong>100% / 100%</strong></td>
+    </tr>
+    <tr>
+      <td><strong>U-Net (Paired, decoder)</strong></td>
+      <td>31.9%</td>
+      <td>+0.000 / 0.000</td>
+      <td>0.000</td>
+      <td>100% / 4.2%</td>
+    </tr>
+    <tr>
+      <td><strong>U-Net (Paired, bottleneck)</strong></td>
+      <td>35.1%</td>
+      <td>+0.137 / +0.175</td>
+      <td>+0.097</td>
+      <td>100% / 16.7%</td>
+    </tr>
+  </tbody>
+</table>
+<ul>
+  <li><strong>Locked Test Set (48 pairs, 128&times;128):</strong> Covers straight, bent, and bypass channels. Outlet-matched bypass pairs keep total outlet flow change below 0.0085% while shifting trunk and bypass flows by medians of 9.6% and 12.3%.</li>
+  <li><strong>256&times;256 Zero-Shot Check:</strong> Paired-response FNO trained at 128&times;128 transferred cleanly to 256&times;256 (11.0% flux error, +0.580 forward swap, +0.607 reverse restore, 91.7% swap branch sign accuracy, 5.4% branch magnitude error), whereas U-Net dropped to 75.5% flux error and 0% ordinary branch sign accuracy.</li>
+  <li><strong>Raw-Contrast Rock &amp; Solver Limits:</strong> Both zero-shot and 20-epoch adapted models failed on extreme raw-contrast rock maps (pressure error 32.5–43.5%, negative swap scores). On 64-edit solver runs, charging full upfront local matrix setup took 2.10 s vs. 0.71 s for GMRES on recurring edits and 23.47 s vs. 1.60 s on mostly one-off edits—confirming that local caching only pays off when amortized over long recurring edit streams.</li>
+</ul>
+
+</body>
+</html>

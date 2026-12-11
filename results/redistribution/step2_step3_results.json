@@ -1,0 +1,207 @@
+{
+  "device": "cuda",
+  "elapsed_sec": 2470.4,
+  "step2_summary": {
+    "fno_pressure_only": {
+      "u_rel": 0.0042,
+      "flux_rel": 0.191,
+      "ord_ext": 0.333,
+      "fwd_all": 0.0437,
+      "fwd_matched": 0.0195,
+      "rev_all": 0.0225,
+      "ctrl_shifted": 0.0125,
+      "ctrl_subspace": -0.3994,
+      "ctrl_donor": -0.1767,
+      "ord_branch_sign": 0.9861,
+      "swap_branch_sign": 0.4028,
+      "ord_branch_mag_err": 0.36
+    },
+    "fno_static_flux": {
+      "u_rel": 0.0196,
+      "flux_rel": 0.081,
+      "ord_ext": 0.5179,
+      "fwd_all": 0.1503,
+      "fwd_matched": 0.1989,
+      "rev_all": 0.1492,
+      "ctrl_shifted": 0.0204,
+      "ctrl_subspace": -0.3941,
+      "ctrl_donor": -0.0475,
+      "ord_branch_sign": 0.8889,
+      "swap_branch_sign": 0.3611,
+      "ord_branch_mag_err": 0.4371
+    },
+    "fno_paired_response": {
+      "u_rel": 0.0154,
+      "flux_rel": 0.078,
+      "ord_ext": 0.8886,
+      "fwd_all": 0.8295,
+      "fwd_matched": 0.8395,
+      "rev_all": 0.8174,
+      "ctrl_shifted": 0.0712,
+      "ctrl_subspace": -0.551,
+      "ctrl_donor": -0.0762,
+      "ord_branch_sign": 1.0,
+      "swap_branch_sign": 1.0,
+      "ord_branch_mag_err": 0.0889
+    },
+    "unet_pressure_only_dec2": {
+      "u_rel": 0.0145,
+      "flux_rel": 0.6353,
+      "ord_ext": -0.5001,
+      "fwd_all": -0.0011,
+      "fwd_matched": -0.0036,
+      "rev_all": 0.0004,
+      "ctrl_shifted": -0.0019,
+      "ctrl_subspace": -0.1936,
+      "ctrl_donor": -0.0027,
+      "ord_branch_sign": 1.0,
+      "swap_branch_sign": 0.0,
+      "ord_branch_mag_err": 2.8206
+    },
+    "unet_static_flux_dec2": {
+      "u_rel": 0.0454,
+      "flux_rel": 0.2532,
+      "ord_ext": 0.2432,
+      "fwd_all": 0.0001,
+      "fwd_matched": -0.0,
+      "rev_all": 0.0,
+      "ctrl_shifted": -0.0001,
+      "ctrl_subspace": -0.0003,
+      "ctrl_donor": -0.0007,
+      "ord_branch_sign": 1.0,
+      "swap_branch_sign": 0.0139,
+      "ord_branch_mag_err": 0.6364
+    },
+    "unet_paired_response_dec2": {
+      "u_rel": 0.0475,
+      "flux_rel": 0.3187,
+      "ord_ext": 0.4346,
+      "fwd_all": 0.0003,
+      "fwd_matched": -0.0,
+      "rev_all": 0.0004,
+      "ctrl_shifted": -0.0005,
+      "ctrl_subspace": -0.0009,
+      "ctrl_donor": -0.0,
+      "ord_branch_sign": 1.0,
+      "swap_branch_sign": 0.0417,
+      "ord_branch_mag_err": 0.4112
+    },
+    "unet_paired_response_mid": {
+      "u_rel": 0.0523,
+      "flux_rel": 0.351,
+      "ord_ext": 0.2479,
+      "fwd_all": 0.1366,
+      "fwd_matched": 0.1745,
+      "rev_all": 0.0974,
+      "ctrl_shifted": 0.0559,
+      "ctrl_subspace": -0.0657,
+      "ctrl_donor": -0.0584,
+      "ord_branch_sign": 1.0,
+      "swap_branch_sign": 0.1667,
+      "ord_branch_mag_err": 0.5417
+    }
+  },
+  "step3_spe10": {
+    "source": "synthetic_raw_rock_fallback (URLError)",
+    "fno_zeroshot": {
+      "u_rel": 0.3780941665172577,
+      "flux_rel": 5771.109375,
+      "ord_ext": -6260.93017578125,
+      "fwd_all": -1743.4822998046875,
+      "fwd_matched": 0.0,
+      "rev_all": -1704.6015625,
+      "ctrl_shifted": -324.0084228515625,
+      "ctrl_subspace": -6706.189453125,
+      "ctrl_donor": -3628.870849609375,
+      "ord_branch_sign": 0.0,
+      "swap_branch_sign": 0.0,
+      "ord_branch_mag_err": 0.0
+    },
+    "fno_adapted": {
+      "u_rel": 0.32502269744873047,
+      "flux_rel": 1690.5443115234375,
+      "ord_ext": -1670.16455078125,
+      "fwd_all": -281.2415466308594,
+      "fwd_matched": 0.0,
+      "rev_all": -281.4413146972656,
+      "ctrl_shifted": -50.57394027709961,
+      "ctrl_subspace": -1836.9527587890625,
+      "ctrl_donor": -1086.6591796875,
+      "ord_branch_sign": 0.0,
+      "swap_branch_sign": 0.0,
+      "ord_branch_mag_err": 0.0
+    },
+    "unet_zeroshot": {
+      "u_rel": 0.43501734733581543,
+      "flux_rel": 1312.283935546875,
+      "ord_ext": -638.8178100585938,
+      "fwd_all": -85.3266372680664,
+      "fwd_matched": 0.0,
+      "rev_all": -59.11962890625,
+      "ctrl_shifted": -24.16306495666504,
+      "ctrl_subspace": -102.31401824951172,
+      "ctrl_donor": -142.2997283935547,
+      "ord_branch_sign": 0.0,
+      "swap_branch_sign": 0.0,
+      "ord_branch_mag_err": 0.0
+    },
+    "unet_adapted": {
+      "u_rel": 0.3695630431175232,
+      "flux_rel": 645.8651123046875,
+      "ord_ext": -171.8843231201172,
+      "fwd_all": -0.13605667650699615,
+      "fwd_matched": 0.0,
+      "rev_all": -0.12182352691888809,
+      "ctrl_shifted": -0.05643368884921074,
+      "ctrl_subspace": -7.480801105499268,
+      "ctrl_donor": -1.2365517616271973,
+      "ord_branch_sign": 0.0,
+      "swap_branch_sign": 0.0,
+      "ord_branch_mag_err": 0.0
+    }
+  },
+  "step3_256": {
+    "fno_zeroshot_256": {
+      "u_rel": 0.019561929628252983,
+      "flux_rel": 0.11031097173690796,
+      "ord_ext": 0.8557398319244385,
+      "fwd_all": 0.5796799063682556,
+      "fwd_matched": 0.5581998229026794,
+      "rev_all": 0.6067157983779907,
+      "ctrl_shifted": 0.036800164729356766,
+      "ctrl_subspace": -0.7387829422950745,
+      "ctrl_donor": -0.12335223704576492,
+      "ord_branch_sign": 1.0,
+      "swap_branch_sign": 0.9166666666666666,
+      "ord_branch_mag_err": 0.05434271348485673
+    },
+    "unet_zeroshot_256": {
+      "u_rel": 0.06276250630617142,
+      "flux_rel": 0.7546140551567078,
+      "ord_ext": -0.0033413271885365248,
+      "fwd_all": 1.8229087572763092e-06,
+      "fwd_matched": 4.152456767769763e-06,
+      "rev_all": 1.9023815411856049e-06,
+      "ctrl_shifted": 1.1796752232839935e-06,
+      "ctrl_subspace": 5.260854959487915e-05,
+      "ctrl_donor": -2.9553968943218933e-06,
+      "ord_branch_sign": 0.0,
+      "swap_branch_sign": 0.3333333333333333,
+      "ord_branch_mag_err": 0.9592225778798427
+    }
+  },
+  "step3_solver": {
+    "recurring": {
+      "n_edits": 64,
+      "gmres_sec": 0.705,
+      "woodbury_cached_sec": 2.095,
+      "speedup_vs_gmres": 0.34
+    },
+    "mostly_oneoff": {
+      "n_edits": 64,
+      "gmres_sec": 1.596,
+      "woodbury_cached_sec": 23.465,
+      "speedup_vs_gmres": 0.07
+    }
+  }
+}
