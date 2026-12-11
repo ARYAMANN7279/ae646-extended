@@ -1,0 +1,291 @@
+{
+ "recurring": [
+  {
+   "n": 128,
+   "kind": "recurring",
+   "edits": 3072,
+   "policies": {
+    "gmres": {
+     "sec": 96.319,
+     "builds": 0,
+     "gmres_edits": 3072,
+     "checked": 768,
+     "pass": 768,
+     "pass_rate": 1.0,
+     "ratio_vs_gmres": 1.0,
+     "ratio_vs_gmres_tight": 0.67
+    },
+    "gmres_tight": {
+     "sec": 143.782,
+     "builds": 0,
+     "gmres_edits": 3072,
+     "checked": 768,
+     "pass": 768,
+     "pass_rate": 1.0,
+     "ratio_vs_gmres": 1.493,
+     "ratio_vs_gmres_tight": 1.0
+    },
+    "reuse": {
+     "sec": 10.954,
+     "builds": 12,
+     "gmres_edits": 0,
+     "checked": 768,
+     "pass": 768,
+     "pass_rate": 1.0,
+     "ratio_vs_gmres": 0.114,
+     "ratio_vs_gmres_tight": 0.076
+    },
+    "known": {
+     "sec": 10.958,
+     "builds": 12,
+     "gmres_edits": 0,
+     "checked": 768,
+     "pass": 768,
+     "pass_rate": 1.0,
+     "ratio_vs_gmres": 0.114,
+     "ratio_vs_gmres_tight": 0.076
+    },
+    "blind": {
+     "sec": 15.52,
+     "builds": 12,
+     "gmres_edits": 100,
+     "checked": 768,
+     "pass": 768,
+     "pass_rate": 1.0,
+     "ratio_vs_gmres": 0.161,
+     "ratio_vs_gmres_tight": 0.108
+    }
+   },
+   "parents": [
+    {
+     "t_setup": 0.3226208364999934,
+     "t_reuse": 0.002670291000015368,
+     "t_gmres": 0.04223844949999034,
+     "break_even": 9
+    },
+    {
+     "t_setup": 0.3109634925000364,
+     "t_reuse": 0.0027941425000221898,
+     "t_gmres": 0.041921181500015336,
+     "break_even": 8
+    },
+    {
+     "t_setup": 0.2744706294999446,
+     "t_reuse": 0.0025818639999783954,
+     "t_gmres": 0.03892412499993725,
+     "break_even": 8
+    }
+   ]
+  },
+  {
+   "n": 192,
+   "kind": "recurring",
+   "edits": 1024,
+   "policies": {
+    "gmres": {
+     "sec": 84.9,
+     "builds": 0,
+     "gmres_edits": 1024,
+     "checked": 256,
+     "pass": 256,
+     "pass_rate": 1.0,
+     "ratio_vs_gmres": 1.0,
+     "ratio_vs_gmres_tight": 0.689
+    },
+    "gmres_tight": {
+     "sec": 123.19,
+     "builds": 0,
+     "gmres_edits": 1024,
+     "checked": 256,
+     "pass": 256,
+     "pass_rate": 1.0,
+     "ratio_vs_gmres": 1.451,
+     "ratio_vs_gmres_tight": 1.0
+    },
+    "reuse": {
+     "sec": 21.148,
+     "builds": 4,
+     "gmres_edits": 0,
+     "checked": 256,
+     "pass": 256,
+     "pass_rate": 1.0,
+     "ratio_vs_gmres": 0.249,
+     "ratio_vs_gmres_tight": 0.172
+    },
+    "known": {
+     "sec": 20.979,
+     "builds": 4,
+     "gmres_edits": 0,
+     "checked": 256,
+     "pass": 256,
+     "pass_rate": 1.0,
+     "ratio_vs_gmres": 0.247,
+     "ratio_vs_gmres_tight": 0.17
+    },
+    "blind": {
+     "sec": 29.781,
+     "builds": 4,
+     "gmres_edits": 84,
+     "checked": 256,
+     "pass": 256,
+     "pass_rate": 1.0,
+     "ratio_vs_gmres": 0.351,
+     "ratio_vs_gmres_tight": 0.242
+    }
+   },
+   "parents": [
+    {
+     "t_setup": 1.811972166500027,
+     "t_reuse": 0.013487108499987244,
+     "t_gmres": 0.10209373199995753,
+     "break_even": 21
+    }
+   ]
+  }
+ ],
+ "stress": [
+  {
+   "n": 128,
+   "kind": "stress",
+   "edits": 256,
+   "policies": {
+    "gmres": {
+     "sec": 7.72,
+     "builds": 0,
+     "gmres_edits": 256,
+     "checked": 64,
+     "pass": 64,
+     "pass_rate": 1.0,
+     "ratio_vs_gmres": 1.0,
+     "ratio_vs_gmres_tight": 0.659
+    },
+    "gmres_tight": {
+     "sec": 11.718,
+     "builds": 0,
+     "gmres_edits": 256,
+     "checked": 64,
+     "pass": 64,
+     "pass_rate": 1.0,
+     "ratio_vs_gmres": 1.518,
+     "ratio_vs_gmres_tight": 1.0
+    },
+    "reuse": {
+     "sec": 54.603,
+     "builds": 183,
+     "gmres_edits": 0,
+     "checked": 64,
+     "pass": 64,
+     "pass_rate": 1.0,
+     "ratio_vs_gmres": 7.073,
+     "ratio_vs_gmres_tight": 4.66
+    },
+    "known": {
+     "sec": 10.597,
+     "builds": 8,
+     "gmres_edits": 176,
+     "checked": 64,
+     "pass": 64,
+     "pass_rate": 1.0,
+     "ratio_vs_gmres": 1.373,
+     "ratio_vs_gmres_tight": 0.904
+    },
+    "blind": {
+     "sec": 12.274,
+     "builds": 4,
+     "gmres_edits": 248,
+     "checked": 64,
+     "pass": 64,
+     "pass_rate": 1.0,
+     "ratio_vs_gmres": 1.59,
+     "ratio_vs_gmres_tight": 1.047
+    }
+   },
+   "parents": [
+    {
+     "t_setup": 0.30280957749994286,
+     "t_reuse": 0.0026300934999881065,
+     "t_gmres": 0.03542033450003146,
+     "break_even": 10
+    },
+    {
+     "t_setup": 0.27153172199996334,
+     "t_reuse": 0.002629568999964249,
+     "t_gmres": 0.03819422499998382,
+     "break_even": 8
+    }
+   ]
+  },
+  {
+   "n": 192,
+   "kind": "stress",
+   "edits": 256,
+   "policies": {
+    "gmres": {
+     "sec": 19.975,
+     "builds": 0,
+     "gmres_edits": 256,
+     "checked": 64,
+     "pass": 64,
+     "pass_rate": 1.0,
+     "ratio_vs_gmres": 1.0,
+     "ratio_vs_gmres_tight": 0.649
+    },
+    "gmres_tight": {
+     "sec": 30.789,
+     "builds": 0,
+     "gmres_edits": 256,
+     "checked": 64,
+     "pass": 64,
+     "pass_rate": 1.0,
+     "ratio_vs_gmres": 1.541,
+     "ratio_vs_gmres_tight": 1.0
+    },
+    "reuse": {
+     "sec": 335.967,
+     "builds": 184,
+     "gmres_edits": 0,
+     "checked": 64,
+     "pass": 64,
+     "pass_rate": 1.0,
+     "ratio_vs_gmres": 16.819,
+     "ratio_vs_gmres_tight": 10.912
+    },
+    "known": {
+     "sec": 30.934,
+     "builds": 0,
+     "gmres_edits": 256,
+     "checked": 64,
+     "pass": 64,
+     "pass_rate": 1.0,
+     "ratio_vs_gmres": 1.549,
+     "ratio_vs_gmres_tight": 1.005
+    },
+    "blind": {
+     "sec": 30.902,
+     "builds": 0,
+     "gmres_edits": 256,
+     "checked": 64,
+     "pass": 64,
+     "pass_rate": 1.0,
+     "ratio_vs_gmres": 1.547,
+     "ratio_vs_gmres_tight": 1.004
+    }
+   },
+   "parents": [
+    {
+     "t_setup": 1.8040937535000694,
+     "t_reuse": 0.013521495499958291,
+     "t_gmres": 0.10878090699998211,
+     "break_even": 19
+    },
+    {
+     "t_setup": 1.7929784499999641,
+     "t_reuse": 0.01346902349996526,
+     "t_gmres": 0.10697489550011596,
+     "break_even": 20
+    }
+   ]
+  }
+ ],
+ "elapsed_sec": 2031.2
+}
