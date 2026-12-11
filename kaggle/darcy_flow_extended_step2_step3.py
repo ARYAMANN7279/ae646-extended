@@ -522,34 +522,23 @@ def train_model(arch, regime, seed, tr, va, device, epochs=40, bs=8, unet_target
 
 def load_spe10_crops(n_layers=36, n=128):
     """Download SPE10 Model 2 from spe.org or fall back to high-contrast fluvial rock."""
-    url = "https://www.spe.org/web/csp/datasets/por_perm_case2a.zip"
+    import glob
     source = "spe10_model2_raw"
     crops = {"tarbert": [], "upperness": []}
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            zbytes = resp.read()
-        with zipfile.ZipFile(io.BytesIO(zbytes)) as zf:
-            name = [nm for nm in zf.namelist() if nm.lower().endswith("spe_perm.dat")][0]
-            raw = np.fromstring(zf.read(name).decode("ascii"), sep=" ")
-        kx = raw[: 60 * 220 * 85].reshape(85, 220, 60)
-        idx = np.floor(np.arange(n) * 60 / n).astype(int)
-        for z in np.linspace(0, 34, n_layers // 2, dtype=int):
-            w = np.maximum(kx[z, 53:113, :], 1e-3)[np.ix_(idx, idx)]
-            crops["tarbert"].append((w / w.max()).astype(np.float64))
-        for z in np.linspace(35, 84, n_layers // 2, dtype=int):
-            w = np.maximum(kx[z, 107:167, :], 1e-3)[np.ix_(idx, idx)]
-            crops["upperness"].append((w / w.max()).astype(np.float64))
-    except Exception as exc:
-        source = f"synthetic_raw_rock_fallback ({type(exc).__name__})"
-        rng = np.random.default_rng(777)
-        xs = np.linspace(0, 1, n)
-        gx, gy = np.meshgrid(xs, xs)
-        for fam in ("tarbert", "upperness"):
-            for _ in range(n_layers // 2):
-                field = sum(np.sin(2 * np.pi * f * (gx * rng.normal() + gy * rng.normal()) + rng.uniform(0, 6.28)) for f in (2, 5, 11))
-                k = np.exp(3.5 * field) if fam == "tarbert" else np.where(field > 0.2, 1.0, 1e-4)
-                crops[fam].append((k / k.max()).astype(np.float64))
+    zp = glob.glob("/kaggle/input/**/por_perm_case2a.zip", recursive=True) + glob.glob("por_perm_case2a.zip")
+    if not zp:
+        raise FileNotFoundError("SPE10 zip not found; attach the dataset aryamannsrivastava/ae646-spe10-model2")
+    with zipfile.ZipFile(zp[0]) as zf:
+        name = [nm for nm in zf.namelist() if nm.lower().endswith("spe_perm.dat")][0]
+        raw = np.array(zf.read(name).decode("ascii").split(), dtype=np.float64)
+    kx = raw[: 60 * 220 * 85].reshape(85, 220, 60)
+    idx = np.floor(np.arange(n) * 60 / n).astype(int)
+    for z in np.linspace(0, 34, n_layers // 2, dtype=int):
+        w = np.maximum(kx[z, 53:113, :], 1e-3)[np.ix_(idx, idx)]
+        crops["tarbert"].append((w / w.max()).astype(np.float64))
+    for z in np.linspace(35, 84, n_layers // 2, dtype=int):
+        w = np.maximum(kx[z, 107:167, :], 1e-3)[np.ix_(idx, idx)]
+        crops["upperness"].append((w / w.max()).astype(np.float64))
     return crops, source
 
 
@@ -702,6 +691,7 @@ def main(dry_run: bool = False):
 
     print("2/4 Running Step 2 full-width FNO & U-Net (mid + dec2)...")
     step2 = {}
+    step2_runs = {}
     paired_models = {}
     for arch, target in (("fno", "none"), ("unet", "dec2"), ("unet", "mid")):
         for regime in ("pressure_only", "static_flux", "paired_response"):
@@ -715,6 +705,7 @@ def main(dry_run: bool = False):
                 if regime == "paired_response" and s == 0 and (arch == "fno" or target == "mid"):
                     paired_models[arch] = mdl
             key = f"{arch}_{regime}" + (f"_{target}" if arch == "unet" else "")
+            step2_runs[key] = grp
             step2[key] = {k: round(float(np.mean([g[k] for g in grp])), 4) for k in grp[0]}
             print(f"  [{key:28s}] q={step2[key]['flux_rel']:.3f} fwd={step2[key]['fwd_all']:+.3f} "
                   f"match={step2[key]['fwd_matched']:+.3f} rev={step2[key]['rev_all']:+.3f} "
@@ -749,6 +740,7 @@ def main(dry_run: bool = False):
         "device": str(device),
         "elapsed_sec": round(time.time() - t_start, 1),
         "step2_summary": step2,
+        "step2_per_seed": step2_runs,
         "step3_spe10": step3_spe10,
         "step3_256": step3_256,
         "step3_solver": step3_solver,
