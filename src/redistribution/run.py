@@ -1,0 +1,83 @@
+"""Kaggle / local runner for the flow-redistribution study.
+  python -m src.redistribution.run step2 --protocol id|ho_bent|ho_bypass --out DIR [--epochs 100 --per-family 60 --seeds 0 1 2]
+      trains pressure_only / static_flux / paired_response FNO and U-Net per seed and scores the locked test set. With
+      --protocol id it also runs, per seed, the 256x256 zero-shot test and real-SPE10 transfer (raw and contrast-controlled).
+  python -m src.redistribution.run solver --out DIR
+      exact local reuse versus cached GMRES (CPU only).
+Every result is stored per seed; nothing is averaged before saving."""
+import argparse, json, time
+from pathlib import Path
+import numpy as np
+import torch
+
+from . import core, solver
+
+FAMS = ("straight", "bent", "bypass")
+PROTOCOLS = {"id": (FAMS, FAMS), "ho_bent": (("straight", "bypass"), ("bent",)), "ho_bypass": (("straight", "bent"), ("bypass",))}
+
+
+def _pair_counts(d):
+    return {"n_pairs": int(len(d["family"])), "families": sorted(set(d["family"].tolist())), "n_matched": int((d["pair_type"] == "outlet_matched").sum())}
+
+
+def step2(a):
+    dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    ftr, fte = PROTOCOLS[a.protocol]
+    t0 = time.time()
+    tr = core.build_channel_split(128, a.per_family, 1001, ftr)
+    va = core.build_channel_split(128, max(4, a.per_family // 4), 1002, ftr)
+    te = core.build_channel_split(128, 12, 2026, fte)
+    out = {"protocol": a.protocol, "epochs": a.epochs, "per_family": a.per_family, "train": _pair_counts(tr), "test": _pair_counts(te), "runs": {}}
+    if a.protocol == "id":
+        crops, src = core.load_spe10_crops(n_layers=36, n=128)
+        n_ad = 12
+        spe = {}
+        for variant in ("raw", "cont"):
+            cc = crops if variant == "raw" else {f: [core.contrast_controlled(k) for k in v] for f, v in crops.items()}
+            spe[variant] = (core.build_spe10_pairs({f: cc[f][:n_ad] for f in cc}, 128), core.build_spe10_pairs({f: cc[f][n_ad:] for f in cc}, 128))
+        te256 = core.build_channel_split(256, 6, 3030)
+        out["spe10_source"] = src; out["spe10_n_adapt_test"] = [len(spe["raw"][0]["family"]), len(spe["raw"][1]["family"])]
+    configs = [("fno", "pressure_only", "none"), ("fno", "static_flux", "none"), ("fno", "paired_response", "none"),
+               ("unet", "pressure_only", "dec1"), ("unet", "static_flux", "dec1"), ("unet", "paired_response", "dec1"), ("unet", "paired_response", "mid")]
+    for arch, regime, tgt in configs:
+        key = f"{arch}_{regime}" + (f"_{tgt}" if arch == "unet" else "")
+        out["runs"][key] = []
+        for s in a.seeds:
+            t1 = time.time()
+            m = core.train_model(arch, regime, s, tr, va, dev, epochs=a.epochs, unet_target=tgt)
+            r = {"seed": s, "test": core.eval_suite(m, arch, te, dev, unet_target=tgt), "train_sec": round(time.time() - t1, 1)}
+            if a.protocol == "id" and regime == "paired_response" and (arch == "fno" or tgt == "mid"):
+                r["res256"] = core.eval_suite(m, arch, te256, dev, unet_target=tgt)
+                for variant, (ad, tst) in spe.items():
+                    r[f"spe10_{variant}_zeroshot"] = core.eval_suite(m, arch, tst, dev, unet_target=tgt)
+                    ma = core.train_model(arch, "paired_response", s, ad, tst, dev, epochs=20, bs=4, unet_target=tgt, init_state=m.state_dict(), lr=5e-4)
+                    r[f"spe10_{variant}_adapted"] = core.eval_suite(ma, arch, tst, dev, unet_target=tgt)
+            out["runs"][key].append(r)
+            print(key, s, {k: round(v, 3) for k, v in r["test"].items() if v == v}, flush=True)
+            Path(a.out).mkdir(parents=True, exist_ok=True)
+            (Path(a.out) / f"step2_{a.protocol}.json").write_text(json.dumps(out, indent=1))
+    out["elapsed_sec"] = round(time.time() - t0, 1)
+    (Path(a.out) / f"step2_{a.protocol}.json").write_text(json.dumps(out, indent=1))
+
+
+def run_solver(a):
+    out = {"recurring": [], "stress": []}
+    t0 = time.time()
+    for n, np_ in ((128, 3), (192, 1)):
+        out["recurring"].append(solver.benchmark(n, np_, 4, 256, "recurring", 11 + n))
+        print("recurring", n, {p: v["ratio_vs_gmres"] for p, v in out["recurring"][-1]["policies"].items()}, flush=True)
+    for n, np_ in ((128, 2), (192, 2)):
+        out["stress"].append(solver.benchmark(n, np_, 2, 64, "stress", 21 + n))
+        print("stress", n, {p: v["ratio_vs_gmres"] for p, v in out["stress"][-1]["policies"].items()}, flush=True)
+    out["elapsed_sec"] = round(time.time() - t0, 1)
+    Path(a.out).mkdir(parents=True, exist_ok=True)
+    (Path(a.out) / "solver.json").write_text(json.dumps(out, indent=1))
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(); sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("step2"); p.add_argument("--protocol", choices=list(PROTOCOLS), default="id"); p.add_argument("--out", required=True)
+    p.add_argument("--epochs", type=int, default=100); p.add_argument("--per-family", type=int, default=60); p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
+    p.set_defaults(f=step2)
+    p = sub.add_parser("solver"); p.add_argument("--out", required=True); p.set_defaults(f=run_solver)
+    a = ap.parse_args(); a.f(a)
