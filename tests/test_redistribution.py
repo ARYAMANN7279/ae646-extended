@@ -99,3 +99,11 @@ def test_exterior_mask_excludes_edit_patch():
     ea = np.array([[10, 20, 10, 20]]); eb = np.array([[0, 0, 0, 0]])
     m = core.exterior_mask(64, ea, eb, halo=4)
     assert not m[0, 12, 12] and m[0, 40, 40] and m.shape == (1, 64, 65)
+
+
+def test_serial_edits_reuse_matches_direct():
+    """Cumulative edits with a growing union support stay exact."""
+    for mode in ("same", "moving"):
+        r = solver.serial_benchmark(64, 1, 2, 5, mode, seed=3)
+        assert r["policies"]["reuse"]["pass_rate"] == 1.0
+        assert r["policies"]["gmres"]["pass_rate"] == 1.0

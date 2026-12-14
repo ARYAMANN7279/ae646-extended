@@ -182,3 +182,85 @@ def benchmark(n, n_parents, streams_per_parent, edits_per_stream, kind, seed, ch
     for base in ("gmres", "gmres_tight"):
         for p in pol: out["policies"][p]["ratio_vs_" + base] = round(agg[p]["sec"] / agg[base]["sec"], 3)
     return out
+
+
+# ---- step-by-step (serial) edits: each edit is applied on top of all earlier ones --------------------------------------
+
+def grow_cache(P, cache, S_new):
+    """Add the cells of S_new to a union-support cache; only the new columns of A0^{-1} E are solved."""
+    t0 = time.perf_counter()
+    add = np.setdiff1d(S_new, cache["S"], assume_unique=False)
+    if len(add):
+        E = np.zeros((P.n * P.n, len(add))); E[add, np.arange(len(add))] = 1.0
+        cache["G"] = np.hstack([cache["G"], P.lu.solve(E)])
+        cache["S"] = np.concatenate([cache["S"], add])
+        cache["G_ss"] = cache["G"][cache["S"], :]
+        cache["W_S"] = P.W[:, cache["S"]]
+    return time.perf_counter() - t0
+
+
+def empty_cache(P):
+    return {"S": np.zeros(0, dtype=int), "G": np.zeros((P.n * P.n, 0)), "G_ss": None, "W_S": None}
+
+
+def serial_chain(n, rng, col, steps, mode):
+    """Boxes and factors of one chain. 'same': one box whose cumulative multiplier moves within FACTORS and 1.
+    'moving': a new box at every step."""
+    if mode == "same":
+        box, level, out = random_box(n, rng, col), 1.0, []
+        for _ in range(steps):
+            new = float(rng.choice([f for f in FACTORS + (1.0,) if f != level]))
+            out.append((box, new / level)); level = new
+        return out
+    return [(random_box(n, rng, col), float(rng.choice(FACTORS))) for _ in range(steps)]
+
+
+def run_chain(P, rows_list, chain):
+    """One chain of cumulative edits. GMRES starts from the previous step's solution but stops at the same absolute
+    residual as the single-edit baseline (1e-3 of the parent solution's residual). Reuse keeps the union of supports."""
+    tfn = make_targets_fn(P, rows_list)
+    k, u_prev, cache = P.k, P.u0, empty_cache(P)
+    res = {m: {"sec": 0.0, "checked": 0, "pass": 0} for m in ("gmres", "reuse")}
+    size = []
+    for box, fac in chain:
+        k = apply_patch(k, box, fac)
+        A_ed, b_ed = fv_assemble(k); A_ed = A_ed.tocsc(); b_ed = b_ed.ravel()
+        t0 = time.perf_counter()
+        atol = 1e-3 * np.linalg.norm(b_ed - A_ed @ P.u0)
+        if atol > 0:
+            u_prev, _ = spl.gmres(A_ed, b_ed, x0=u_prev, M=P.precond, rtol=0.0, atol=atol, restart=32, maxiter=8)
+        else:
+            u_prev = P.u0
+        f_gm = tfn(k, u_prev)
+        res["gmres"]["sec"] += time.perf_counter() - t0
+        res["reuse"]["sec"] += grow_cache(P, cache, support_of(box, P.n))
+        f_re, dt = reuse_edit(P, cache, A_ed, b_ed); res["reuse"]["sec"] += dt
+        size.append(int(len(cache["S"])))
+        ft = tfn(k, spl.spsolve(A_ed, b_ed))
+        for m, f in (("gmres", f_gm), ("reuse", f_re)):
+            err = np.abs(f - ft) / np.maximum(np.abs(ft), 1e-12)
+            res[m]["checked"] += 1; res[m]["pass"] += int(err[0] <= TOL_OUT and err[1:].max() <= TOL_SEC)
+    res["support_cells"] = size
+    return res
+
+
+def serial_benchmark(n, n_parents, chains, steps, mode, seed):
+    rng = np.random.default_rng(seed)
+    agg = {m: {"sec": 0.0, "checked": 0, "pass": 0} for m in ("gmres", "reuse")}
+    final = []
+    for _ in range(n_parents):
+        k, meta = make_parent("bypass", n, rng)
+        rows_list = [meta["trunk_rows"], meta["bypass_rows"]]
+        col = n // 2 + max(6, int(round(12 * n / 128.0)))
+        P = Parent(k, rows_list, col)
+        for _ in range(chains):
+            r = run_chain(P, rows_list, serial_chain(n, rng, col, steps, mode))
+            for m in agg:
+                for kk in agg[m]: agg[m][kk] += r[m][kk]
+            final.append(r["support_cells"][-1])
+    for m in agg:
+        agg[m]["sec"] = round(agg[m]["sec"], 3)
+        agg[m]["pass_rate"] = round(agg[m]["pass"] / max(agg[m]["checked"], 1), 4)
+    return {"n": n, "mode": mode, "steps": steps, "chains": n_parents * chains, "policies": agg,
+            "reuse_over_gmres": round(agg["reuse"]["sec"] / agg["gmres"]["sec"], 3),
+            "final_support_cells_median": int(np.median(final))}

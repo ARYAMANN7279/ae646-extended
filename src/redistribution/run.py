@@ -79,10 +79,26 @@ def run_solver(a):
     (Path(a.out) / "solver.json").write_text(json.dumps(out, indent=1))
 
 
+def run_serial(a):
+    """Step-by-step edits: every edit is applied on top of the earlier ones. Chains stop at 16 steps (128^2) and 8 (192^2);
+    the union-support cache of exact reuse grows with every new location."""
+    Path(a.out).mkdir(parents=True, exist_ok=True)
+    out = {"rows": []}
+    for n, np_, steps in ((128, 3, (4, 8, 16)), (192, 1, (4, 8))):
+        for st in steps:
+            for mode in ("same", "moving"):
+                r = solver.serial_benchmark(n, np_, 4, st, mode, 31 + n + st)
+                out["rows"].append(r)
+                (Path(a.out) / "solver_serial.json").write_text(json.dumps(out, indent=1))
+                print(n, mode, st, "reuse/gmres", r["reuse_over_gmres"], "pass", r["policies"]["reuse"]["pass_rate"],
+                      r["policies"]["gmres"]["pass_rate"], "cells", r["final_support_cells_median"], flush=True)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("step2"); p.add_argument("--protocol", choices=list(PROTOCOLS), default="id"); p.add_argument("--configs", choices=["base", "sup", "all"], default="base"); p.add_argument("--out", required=True)
     p.add_argument("--epochs", type=int, default=100); p.add_argument("--per-family", type=int, default=60); p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     p.set_defaults(f=step2)
     p = sub.add_parser("solver"); p.add_argument("--out", required=True); p.set_defaults(f=run_solver)
+    p = sub.add_parser("serial"); p.add_argument("--out", required=True); p.set_defaults(f=run_serial)
     a = ap.parse_args(); a.f(a)
