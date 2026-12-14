@@ -482,12 +482,13 @@ def train_model(arch, regime, seed, tr, va, device, epochs=40, bs=8, unet_target
             up_b = forward_swap(m, arch, xb, unet_target=unet_target)
             up_e = forward_swap(m, arch, xe, unet_target=unet_target)
             loss = 0.5 * (rl2(up_b, ub) + rl2(up_e, ue))
-            if regime in ("static_flux", "paired_response"):
+            if regime in ("static_flux", "response", "paired_response"):
                 loss = loss + 0.5 * (flux_rel(up_b, ub, kb).mean() + flux_rel(up_e, ue, ke).mean())
-            if regime == "paired_response":
+            if regime in ("response", "paired_response"):  # "response" = ordinary signed response, no swapped-response term
                 qt = torch_faces(ue, ke)[0] - torch_faces(ub, kb)[0]
                 qb, qe = torch_faces(up_b, kb)[0], torch_faces(up_e, ke)[0]
                 loss = loss + 0.5 * (((qe - qb) - qt).flatten(1).norm(dim=1) / qt.flatten(1).norm(dim=1).clamp_min(1e-12)).mean()
+            if regime == "paired_response":
                 boxes = [[tr["edit_a"][i], tr["edit_b"][i]] for i in idx.cpu().numpy()]
                 usw = forward_swap(m, arch, xb, xe, boxes, "patch_swap", unet_target=unet_target)
                 mk = mk_a[idx]

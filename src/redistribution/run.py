@@ -1,5 +1,5 @@
 """Kaggle / local runner for the flow-redistribution study.
-  python -m src.redistribution.run step2 --protocol id|ho_bent|ho_bypass --out DIR [--epochs 100 --per-family 60 --seeds 0 1 2]
+  python -m src.redistribution.run step2 --protocol id|ho_bent|ho_bypass|ho_straight --configs base|sup|all --out DIR [--epochs 100 --per-family 60 --seeds 0 1 2]
       trains pressure_only / static_flux / paired_response FNO and U-Net per seed and scores the locked test set. With
       --protocol id it also runs, per seed, the 256x256 zero-shot test and real-SPE10 transfer (raw and contrast-controlled).
   python -m src.redistribution.run solver --out DIR
@@ -13,7 +13,8 @@ import torch
 from . import core, solver
 
 FAMS = ("straight", "bent", "bypass")
-PROTOCOLS = {"id": (FAMS, FAMS), "ho_bent": (("straight", "bypass"), ("bent",)), "ho_bypass": (("straight", "bent"), ("bypass",))}
+PROTOCOLS = {"id": (FAMS, FAMS), "ho_bent": (("straight", "bypass"), ("bent",)), "ho_bypass": (("straight", "bent"), ("bypass",)),
+             "ho_straight": (("bent", "bypass"), ("straight",))}
 
 
 def _pair_counts(d):
@@ -37,8 +38,12 @@ def step2(a):
             spe[variant] = (core.build_spe10_pairs({f: cc[f][:n_ad] for f in cc}, 128), core.build_spe10_pairs({f: cc[f][n_ad:] for f in cc}, 128))
         te256 = core.build_channel_split(256, 6, 3030)
         out["spe10_source"] = src; out["spe10_n_adapt_test"] = [len(spe["raw"][0]["family"]), len(spe["raw"][1]["family"])]
-    configs = [("fno", "pressure_only", "none"), ("fno", "static_flux", "none"), ("fno", "paired_response", "none"),
-               ("unet", "pressure_only", "dec1"), ("unet", "static_flux", "dec1"), ("unet", "paired_response", "dec1"), ("unet", "paired_response", "mid")]
+    base = [("fno", "pressure_only", "none"), ("fno", "static_flux", "none"), ("fno", "paired_response", "none"),
+            ("unet", "pressure_only", "dec1"), ("unet", "static_flux", "dec1"), ("unet", "paired_response", "dec1"), ("unet", "paired_response", "mid")]
+    # controls: ordinary response loss without the swap term, and U-Nets whose loss has no swap term, swapped at the bottleneck
+    sup = [("fno", "response", "none"), ("unet", "response", "mid"), ("unet", "static_flux", "mid"), ("unet", "pressure_only", "mid")]
+    configs = {"base": base, "sup": sup, "all": base + sup}[a.configs]
+    tag = a.protocol + ("" if a.configs == "base" else "_" + a.configs)
     for arch, regime, tgt in configs:
         key = f"{arch}_{regime}" + (f"_{tgt}" if arch == "unet" else "")
         out["runs"][key] = []
@@ -55,9 +60,9 @@ def step2(a):
             out["runs"][key].append(r)
             print(key, s, {k: round(v, 3) for k, v in r["test"].items() if v == v}, flush=True)
             Path(a.out).mkdir(parents=True, exist_ok=True)
-            (Path(a.out) / f"step2_{a.protocol}.json").write_text(json.dumps(out, indent=1))
+            (Path(a.out) / f"step2_{tag}.json").write_text(json.dumps(out, indent=1))
     out["elapsed_sec"] = round(time.time() - t0, 1)
-    (Path(a.out) / f"step2_{a.protocol}.json").write_text(json.dumps(out, indent=1))
+    (Path(a.out) / f"step2_{tag}.json").write_text(json.dumps(out, indent=1))
 
 
 def run_solver(a):
@@ -76,7 +81,7 @@ def run_solver(a):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); sub = ap.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("step2"); p.add_argument("--protocol", choices=list(PROTOCOLS), default="id"); p.add_argument("--out", required=True)
+    p = sub.add_parser("step2"); p.add_argument("--protocol", choices=list(PROTOCOLS), default="id"); p.add_argument("--configs", choices=["base", "sup", "all"], default="base"); p.add_argument("--out", required=True)
     p.add_argument("--epochs", type=int, default=100); p.add_argument("--per-family", type=int, default=60); p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     p.set_defaults(f=step2)
     p = sub.add_parser("solver"); p.add_argument("--out", required=True); p.set_defaults(f=run_solver)

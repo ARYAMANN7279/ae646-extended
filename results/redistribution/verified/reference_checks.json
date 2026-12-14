@@ -1,0 +1,17 @@
+{
+ "n_pairs": 48,
+ "n_matched": 12,
+ "max_outlet_change": 8.429292881473316e-07,
+ "median_abs_trunk_shift": 0.0808256574504864,
+ "median_abs_bypass_shift": 0.09066663400543105,
+ "tracer_cases_over_5pct": {
+  "t05": 12,
+  "t50": 12,
+  "t95": 1
+ },
+ "tracer_median_abs_change": {
+  "t05": 0.07917576014823058,
+  "t50": 0.0864066915145979,
+  "t95": 0.00944195619171695
+ }
+}
