@@ -61,7 +61,7 @@ unverified draft of this study is in `old/redistribution_draft/` and should not 
   and 96% (U-Net) of pairs. Branch direction is only defined for bypass maps.
 - On unseen bent and straight shapes, the alternate-donor control (features from another pair) scores nearly as high as the
   true swap (0.30 vs 0.31 and 0.72 vs 0.83 for the FNO), so those swaps are not shown to be specific to the map.
-- Ordinary accuracy on unseen shapes is poor on bent (flux error 41 to 46% for flux-trained FNOs) and bypass (27 to 31%).
+- Ordinary accuracy on unseen shapes is poor on bent (flux error 41 to 49% for flux-trained FNOs) and bypass (27 to 31%).
 
 **Step-by-step edits** (each edit applied on top of the earlier ones; exact reuse keeps every edited cell; all solutions pass
 the accuracy check; time as a multiple of warm-started GMRES, local CPU, one thread)
