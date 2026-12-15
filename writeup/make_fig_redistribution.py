@@ -27,7 +27,8 @@ TRAIN = [("fno_paired_response", "With swap term", "black"), ("fno_response", "R
          ("fno_static_flux", "Static flux", "white")]
 
 plt.rcParams.update({"font.size": 8, "axes.spines.top": False, "axes.spines.right": False})
-fig, ax = plt.subplots(1, 2, figsize=(7.2, 2.7), gridspec_kw={"width_ratios": [1.25, 1]})
+fig, axs = plt.subplots(2, 2, figsize=(7.6, 5.4), gridspec_kw={"width_ratios": [1.25, 1]})
+ax = axs[0]
 
 x = np.arange(len(SETS))
 for j, (key, label, color) in enumerate(TRAIN):
@@ -40,7 +41,7 @@ for j, (key, label, color) in enumerate(TRAIN):
             ax[0].text(xi - 0.27, m + 0.04, f"{m:.2f}", ha="center", va="bottom", fontsize=7)
 ax[0].set_xticks(x, [s for s, _ in SETS]); ax[0].set_ylim(0, 1.3); ax[0].set_ylabel("Forward-swap score (1 = exact)")
 ax[0].set_title("(a) FNO internal signal needs the swap term", loc="left")
-ax[0].legend(frameon=False, ncol=3, fontsize=7, loc="upper left")
+ax[0].legend(frameon=False, ncol=3, fontsize=6, loc="upper left", columnspacing=0.8, handlelength=1.2)
 
 base = load("baselines.json")["methods"]
 m = runs(["step2_id.json", "step2_id_sup.json"])
@@ -59,6 +60,28 @@ ax[1].set_yticks(y, [r[0] for r in rows]); ax[1].set_xlim(0, 1.15)
 ax[1].set_xlabel("Flux-change score (1 = exact)")
 ax[1].set_title("(b) Seen shapes (gray: classical)", loc="left")
 
+# (c) second rock dataset, (d) share of tracer particles lost
+egg = load("step2_id_transfer_egg.json")["runs"]
+EG = [("fno_paired_response", "FNO, swap"), ("unet_paired_response_mid", "U-Net, swap"),
+      ("fno_response", "FNO, resp."), ("unet_response_mid", "U-Net, resp.")]
+x = np.arange(len(EG))
+for j, (blk, lab, col) in enumerate([("egg_zeroshot", "Zero-shot", "white"), ("egg_adapted", "After adapting", "black")]):
+    v = [np.mean([r[blk]["fwd_all"] for r in egg[k]]) for k, _ in EG]
+    axs[1][0].bar(x + (j - 0.5) * 0.36, v, 0.34, color=col, edgecolor="black", lw=0.7, label=lab)
+    for xi, vi in zip(x, v):
+        axs[1][0].text(xi + (j - 0.5) * 0.36, max(vi, 0) + 0.015, f"{vi:.2f}", ha="center", fontsize=7)
+axs[1][0].set_xticks(x, [l.replace(", ", "\n") for _, l in EG]); axs[1][0].set_ylim(-0.1, 0.5)
+axs[1][0].axhline(0, color="0.5", lw=0.6); axs[1][0].set_ylabel("Forward-swap score")
+axs[1][0].set_title("(c) Egg rock dataset", loc="left"); axs[1][0].legend(frameon=False, fontsize=7, loc="upper right")
+tid, tby = load("step2_id_all.json")["runs"], load("step2_ho_bypass_all.json")["runs"]
+TL = [("fno_paired_response", "FNO\nswap"), ("unet_paired_response_mid", "U-Net\nswap"),
+      ("fno_pressure_only", "FNO\npress."), ("unet_pressure_only_mid", "U-Net\npress.")]
+x = np.arange(len(TL))
+for j, (src, lab, col) in enumerate([(tid, "Seen shapes", "white"), (tby, "Unseen bypass", "black")]):
+    v = [100 * np.mean([r["test"]["tracer_lost"] for r in src[k]]) for k, _ in TL]
+    axs[1][1].bar(x + (j - 0.5) * 0.36, v, 0.34, color=col, edgecolor="black", lw=0.7, label=lab)
+axs[1][1].set_xticks(x, [l for _, l in TL], fontsize=7); axs[1][1].set_ylim(0, 115); axs[1][1].set_ylabel("Particles lost (%)")
+axs[1][1].set_title("(d) Tracer particles lost", loc="left"); axs[1][1].legend(frameon=False, fontsize=7, loc="upper left")
 fig.tight_layout()
 for ext in ("pdf", "png"):
     fig.savefig(R / "writeup" / f"fig_redistribution.{ext}", dpi=220)

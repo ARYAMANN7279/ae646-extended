@@ -105,7 +105,7 @@ to 128; models trained on the synthetic benchmark only; forward-swap score and f
 The same pattern as SPE10: nothing transfers zero-shot, and adapting recovers a moderate swap score only with the swap
 term. Flux errors stay above 30% on this data.
 
-Summary figure: `writeup/fig_redistribution.pdf`.
+Summary figure: `writeup/fig_redistribution.pdf` (a: swap score by shape, b: classical vs models, c: Egg data, d: tracer particles lost).
 
 **Step-by-step edits** (each edit applied on top of the earlier ones; exact reuse keeps every edited cell; all solutions pass
 the accuracy check; time as a multiple of warm-started GMRES, local CPU, one thread)
