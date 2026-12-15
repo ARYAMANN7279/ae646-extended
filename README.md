@@ -31,7 +31,9 @@ unverified draft of this study is in `old/redistribution_draft/` and should not 
 | 1. Locked test set | Done: 48 pairs, 12 outlet-matched (`reference_checks.json`) |
 | 2. Internal signals, seen channel shapes | Done: 3 seeds, FNO and U-Net (`step2_id.json`) |
 | 2. Unseen channel shapes, extra controls | Done: 3 seeds (`step2_ho_*.json`, `*_sup.json`). Success criterion only partly met, see below |
-| 3. SPE10 transfer | Done; a second rock dataset has not been tried |
+| 3. SPE10 transfer | Done |
+| 3. Second rock dataset (Egg model, 4TU) | Done: 3 seeds (`step2_id_transfer_egg.json`) |
+| Tracer time as a check on predicted fields | Done: seen and unseen bypass shapes (`step2_id_all.json`, `step2_ho_bypass_all.json`) |
 | 3. Solver timings, repeated, one-time and step-by-step | Done (`solver.json`, `solver_serial.json`) |
 
 **Claims in update 1, checked against this code**
@@ -76,6 +78,32 @@ The best surrogate (FNO with swap term) scores 0.97 on the same quantity, so on 
 solver is at least as accurate. Surrogate inference time was not measured here, so no speed comparison is made.
 Median tracer time is a weak check: keeping the old pressure with the new permeability already gets the direction of its
 change right in every pair (error of the change 9%).
+
+**Tracer time from predicted fields** (12 outlet-matched pairs, 3 seeds, share of particles that never reach the outlet)
+
+| Models | Seen shapes | Unseen bypass shape |
+|---|---|---|
+| Classical baselines (reference fields included) | 0 to 5% lost | 0 to 5% lost |
+| FNO with swap term | 0% lost, change direction right in all pairs | 21% lost, median time several times too long |
+| U-Net (middle layer) with swap term | 2% lost, direction right in 92% | 25% lost |
+| Pressure-only models | up to 18% lost | 60 to 100% lost |
+
+On seen shapes tracing works. On the unseen bypass shape the predicted pressures do not conserve flow, so particles
+stall and the tracer times are not usable. The cause was not tested directly.
+
+**Second rock dataset** (Egg model: 100 channelised realisations, 64 crops from distinct realisations, nearest-upsampled
+to 128; models trained on the synthetic benchmark only; forward-swap score and flux error)
+
+| Model | Zero-shot | After adapting (24 crops, 20 epochs) |
+|---|---|---|
+| FNO with swap term | 0.05, flux error 88% | 0.33, flux error 44% |
+| U-Net (middle layer) with swap term | 0.04, 126% | 0.29, 34% |
+| FNO, response only / static flux | -0.01 / -0.05 | 0.06 / 0.05 |
+| U-Net, response only / static flux | -0.06 / -0.04 | 0.01 / 0.03 |
+| FNO, pressure only | -2.7, 1142% | not adapted |
+
+The same pattern as SPE10: nothing transfers zero-shot, and adapting recovers a moderate swap score only with the swap
+term. Flux errors stay above 30% on this data.
 
 Summary figure: `writeup/fig_redistribution.pdf`.
 
