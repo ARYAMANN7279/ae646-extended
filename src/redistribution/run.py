@@ -42,8 +42,15 @@ def step2(a):
             ("unet", "pressure_only", "dec1"), ("unet", "static_flux", "dec1"), ("unet", "paired_response", "dec1"), ("unet", "paired_response", "mid")]
     # controls: ordinary response loss without the swap term, and U-Nets whose loss has no swap term, swapped at the bottleneck
     sup = [("fno", "response", "none"), ("unet", "response", "mid"), ("unet", "static_flux", "mid"), ("unet", "pressure_only", "mid")]
-    configs = {"base": base, "sup": sup, "all": base + sup}[a.configs]
+    transfer = [("fno", "pressure_only", "none"), ("fno", "static_flux", "none"), ("fno", "response", "none"), ("fno", "paired_response", "none"),
+                ("unet", "static_flux", "mid"), ("unet", "response", "mid"), ("unet", "paired_response", "mid")]
+    configs = {"base": base, "sup": sup, "all": base + sup, "transfer": transfer}[a.configs]
     tag = a.protocol + ("" if a.configs == "base" else "_" + a.configs)
+    if a.egg:  # second rock dataset: 24 windows to adapt on, 40 to test on
+        assert a.protocol == "id"
+        k = np.load(a.egg)["k"].astype(np.float64)
+        egg_ad, egg_te = core.build_spe10_pairs({"egg": list(k[:24])}, 128), core.build_spe10_pairs({"egg": list(k[24:])}, 128)
+        tag += "_egg"
     for arch, regime, tgt in configs:
         key = f"{arch}_{regime}" + (f"_{tgt}" if arch == "unet" else "")
         out["runs"][key] = []
@@ -57,6 +64,11 @@ def step2(a):
                     r[f"spe10_{variant}_zeroshot"] = core.eval_suite(m, arch, tst, dev, unet_target=tgt)
                     ma = core.train_model(arch, "paired_response", s, ad, tst, dev, epochs=20, bs=4, unet_target=tgt, init_state=m.state_dict(), lr=5e-4)
                     r[f"spe10_{variant}_adapted"] = core.eval_suite(ma, arch, tst, dev, unet_target=tgt)
+            if a.egg:
+                r["egg_zeroshot"] = core.eval_suite(m, arch, egg_te, dev, unet_target=tgt)
+                if regime != "pressure_only":  # adapted with the same loss it was first trained with
+                    ma = core.train_model(arch, regime, s, egg_ad, egg_te, dev, epochs=20, bs=4, unet_target=tgt, init_state=m.state_dict(), lr=5e-4)
+                    r["egg_adapted"] = core.eval_suite(ma, arch, egg_te, dev, unet_target=tgt)
             out["runs"][key].append(r)
             print(key, s, {k: round(v, 3) for k, v in r["test"].items() if v == v}, flush=True)
             Path(a.out).mkdir(parents=True, exist_ok=True)
@@ -96,9 +108,10 @@ def run_serial(a):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); sub = ap.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("step2"); p.add_argument("--protocol", choices=list(PROTOCOLS), default="id"); p.add_argument("--configs", choices=["base", "sup", "all"], default="base"); p.add_argument("--out", required=True)
+    p = sub.add_parser("step2"); p.add_argument("--protocol", choices=list(PROTOCOLS), default="id"); p.add_argument("--configs", choices=["base", "sup", "all", "transfer"], default="base"); p.add_argument("--out", required=True)
     p.add_argument("--epochs", type=int, default=100); p.add_argument("--per-family", type=int, default=60); p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     p.add_argument("--no-transfer", action="store_true")
+    p.add_argument("--egg", help="egg_crops.npz from src.redistribution.egg")
     p.set_defaults(f=step2)
     p = sub.add_parser("solver"); p.add_argument("--out", required=True); p.set_defaults(f=run_solver)
     p = sub.add_parser("serial"); p.add_argument("--out", required=True); p.set_defaults(f=run_serial)
