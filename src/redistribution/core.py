@@ -372,7 +372,7 @@ def exterior_mask(n, ea, eb, halo=4):
 
 
 @torch.no_grad()
-def eval_suite(m, arch, data, device, unet_target="dec2"):
+def eval_suite(m, arch, data, device, unet_target="dec2", tracer=False):
     m.eval()
     kb = torch.from_numpy(data["k_base"]).to(device)
     ke = torch.from_numpy(data["k_edit"]).to(device)
@@ -434,7 +434,7 @@ def eval_suite(m, arch, data, device, unet_target="dec2"):
         mag_err.append(0.5 * (abs(abs(dt_o) - abs(dt_t)) / max(abs(dt_t), 1e-6) + abs(abs(db_o) - abs(db_t)) / max(abs(db_t), 1e-6)))
 
     om = data["pair_type"] == "outlet_matched"
-    return {
+    res = {
         "u_rel": u_rel, "flux_rel": q_rel,
         "ord_ext": float(score_dq(qx_pe - qx_pb).mean()),
         "fwd_all": float(sc["forward_swap"].mean()),
@@ -447,6 +447,10 @@ def eval_suite(m, arch, data, device, unet_target="dec2"):
         "swap_branch_sign": float(np.mean(swap_sign)) if swap_sign else float("nan"),
         "ord_branch_mag_err": float(np.mean(mag_err)) if mag_err else float("nan"),
     }
+    if tracer:  # secondary check of the plan: median tracer time from the predicted fields
+        from . import branch
+        res.update(branch.tracer_scores(data, up_b.detach().cpu().numpy(), up_e.detach().cpu().numpy()))
+    return res
 
 
 def train_model(arch, regime, seed, tr, va, device, epochs=40, bs=8, unet_target="dec2", init_state=None, lr=2e-3):

@@ -63,6 +63,22 @@ unverified draft of this study is in `old/redistribution_draft/` and should not 
   true swap (0.30 vs 0.31 and 0.72 vs 0.83 for the FNO), so those swaps are not shown to be specific to the map.
 - Ordinary accuracy on unseen shapes is poor on bent (flux error 41 to 49% for flux-trained FNOs) and bypass (27 to 31%).
 
+**Classical approximate solvers on the same locked test set** (`baselines.json`, local CPU, `src/redistribution/baselines.py`)
+
+| Method | Flux-change score | Branch size error | Time per edit |
+|---|---|---|---|
+| Exact solve on the 128 grid | 0.99 | 0.001 | 29 ms |
+| GMRES, 2 iterations (unedited factorisation) | 0.99 | 0.01 | 5 ms |
+| Coarse grid (2x) | 0.86 | 0.02 | 6 ms |
+| Jacobi, 1000 sweeps | 0.46 | 0.49 | 57 ms |
+
+The best surrogate (FNO with swap term) scores 0.97 on the same quantity, so on this grid a warm-started preconditioned
+solver is at least as accurate. Surrogate inference time was not measured here, so no speed comparison is made.
+Median tracer time is a weak check: keeping the old pressure with the new permeability already gets the direction of its
+change right in every pair (error of the change 9%).
+
+Summary figure: `writeup/fig_redistribution.pdf`.
+
 **Step-by-step edits** (each edit applied on top of the earlier ones; exact reuse keeps every edited cell; all solutions pass
 the accuracy check; time as a multiple of warm-started GMRES, local CPU, one thread)
 

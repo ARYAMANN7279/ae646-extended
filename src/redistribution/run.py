@@ -29,7 +29,7 @@ def step2(a):
     va = core.build_channel_split(128, max(4, a.per_family // 4), 1002, ftr)
     te = core.build_channel_split(128, 12, 2026, fte)
     out = {"protocol": a.protocol, "epochs": a.epochs, "per_family": a.per_family, "train": _pair_counts(tr), "test": _pair_counts(te), "runs": {}}
-    if a.protocol == "id":
+    if a.protocol == "id" and not a.no_transfer:
         crops, src = core.load_spe10_crops(n_layers=36, n=128)
         n_ad = 12
         spe = {}
@@ -50,8 +50,8 @@ def step2(a):
         for s in a.seeds:
             t1 = time.time()
             m = core.train_model(arch, regime, s, tr, va, dev, epochs=a.epochs, unet_target=tgt)
-            r = {"seed": s, "test": core.eval_suite(m, arch, te, dev, unet_target=tgt), "train_sec": round(time.time() - t1, 1)}
-            if a.protocol == "id" and regime == "paired_response" and (arch == "fno" or tgt == "mid"):
+            r = {"seed": s, "test": core.eval_suite(m, arch, te, dev, unet_target=tgt, tracer=True), "train_sec": round(time.time() - t1, 1)}
+            if a.protocol == "id" and not a.no_transfer and regime == "paired_response" and (arch == "fno" or tgt == "mid"):
                 r["res256"] = core.eval_suite(m, arch, te256, dev, unet_target=tgt)
                 for variant, (ad, tst) in spe.items():
                     r[f"spe10_{variant}_zeroshot"] = core.eval_suite(m, arch, tst, dev, unet_target=tgt)
@@ -98,6 +98,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(); sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("step2"); p.add_argument("--protocol", choices=list(PROTOCOLS), default="id"); p.add_argument("--configs", choices=["base", "sup", "all"], default="base"); p.add_argument("--out", required=True)
     p.add_argument("--epochs", type=int, default=100); p.add_argument("--per-family", type=int, default=60); p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
+    p.add_argument("--no-transfer", action="store_true")
     p.set_defaults(f=step2)
     p = sub.add_parser("solver"); p.add_argument("--out", required=True); p.set_defaults(f=run_solver)
     p = sub.add_parser("serial"); p.add_argument("--out", required=True); p.set_defaults(f=run_serial)
