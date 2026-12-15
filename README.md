@@ -83,7 +83,7 @@ change right in every pair (error of the change 9%).
 
 | Models | Seen shapes | Unseen bypass shape |
 |---|---|---|
-| Classical baselines (reference fields included) | 0 to 5% lost | 0 to 5% lost |
+| Classical baselines (one run on the locked set) | 0 to 5% lost | not run separately |
 | FNO with swap term | 0% lost, change direction right in all pairs | 21% lost, median time several times too long |
 | U-Net (middle layer) with swap term | 2% lost, direction right in 92% | 25% lost |
 | Pressure-only models | up to 18% lost | 60 to 100% lost |
