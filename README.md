@@ -24,13 +24,13 @@ and how good are the PDEBench Darcy labels themselves?
 Follow-up plan: `updates/project update-1.pdf`. Verified numbers are in `results/redistribution/verified/`; an earlier
 unverified draft of this study is in `old/redistribution_draft/` and should not be quoted.
 
-**Plan status (14 Dec 2026)**
+**Plan status (15 Dec 2026)**
 
 | Step | Status |
 |---|---|
 | 1. Locked test set | Done: 48 pairs, 12 outlet-matched (`reference_checks.json`) |
 | 2. Internal signals, seen channel shapes | Done: 3 seeds, FNO and U-Net (`step2_id.json`) |
-| 2. Unseen channel shapes, extra controls | Runs submitted, results pending |
+| 2. Unseen channel shapes, extra controls | Done: 3 seeds (`step2_ho_*.json`, `*_sup.json`). Success criterion only partly met, see below |
 | 3. SPE10 transfer | Done; a second rock dataset has not been tried |
 | 3. Solver timings, repeated, one-time and step-by-step | Done (`solver.json`, `solver_serial.json`) |
 
@@ -40,12 +40,28 @@ unverified draft of this study is in `old/redistribution_draft/` and should not 
 |---|---|
 | Outlet-matched edits move opposite flow through the two branches | Holds. Outlet change below 1e-6, median branch shifts 8.1% (trunk) and 9.1% (bypass) on the locked set; the 14.1% in the update is one case from a different set |
 | These edits change median tracer time by over 5% | Holds: 12 of 12 matched pairs on the locked set (the update says 9 of 12, on a different set) |
-| Flux-trained models carry local flow information | Holds for response-paired training: forward-swap score 0.96 (FNO) and 0.88 (U-Net bottleneck), controls at or below 0.27. Pressure-only and static-flux FNO score 0.07 and 0.21. The paired loss contains the swap term, so the response-only control (pending) is needed before saying this appears without training for it |
-| Swapped-response loss lowers branch-flow error | Branch magnitude error 0.07 to 0.02 (FNO) and 0.11 to 0.05 (U-Net) against static-flux training. This comparison also adds the ordinary response loss; the response-only control (pending) separates the two |
+| Flux-trained models carry local flow information | Only weakly without the swap term. Forward-swap score on seen shapes is 0.96 (FNO) and 0.88 (U-Net bottleneck) with response-paired training, but 0.19 and 0.10 when the same response training omits the swap term, close to static-flux training (0.21, 0.08). The strong score comes from training for it |
+| Swapped-response loss lowers branch-flow error | Not supported. The ordinary response loss alone gives the same branch magnitude error on seen shapes (FNO 0.02 vs 0.02, U-Net 0.06 vs 0.05 with the swap term). On the unseen bypass shape the swap term helps the FNO (0.46 to 0.31) |
 | Transfer to raw SPE10 stays weak even after adapting | Holds for raw SPE10. With contrast rescaled to the training range, adapted models do transfer in part (forward swap 0.58 FNO, 0.43 U-Net) |
 | Exact local reuse wins on repeated edits, loses on one-time edits | Holds. Repeated: 0.11x (128^2) and 0.25x (192^2) the GMRES time. Mostly one-time: 7 to 17x slower when always reusing; the count-blind hybrid is 56% slower than GMRES at the same residual rule |
 | "36.9 vs 36.1 ms/pair" on SPE10 (neural warm start) | Not checked here. In the source document this figure is for synthetic serial edits, not SPE10 |
 | Linear probes, 36-channel swaps, "71 of 72", neural warm-start and coarse-correction timings, 5,376-edit timings | Not reproduced: the code for them is not in this repository |
+
+**Unseen channel shapes** (forward-swap score, 1 is exact; mean of 3 seeds)
+
+| Training | Bent held out | Bypass held out | Straight held out |
+|---|---|---|---|
+| FNO, response-paired (with swap term) | 0.31 | 0.62 | 0.83 |
+| FNO, response only | 0.10 | 0.15 | 0.18 |
+| FNO, static flux | 0.12 | 0.11 | 0.17 |
+| U-Net bottleneck, response-paired | 0.35 | 0.27 | 0.60 |
+| U-Net bottleneck, response only | 0.05 | 0.06 | 0.17 |
+
+- On the unseen bypass shape, swaps in the response-paired models move both branches in the right direction in 100% (FNO)
+  and 96% (U-Net) of pairs. Branch direction is only defined for bypass maps.
+- On unseen bent and straight shapes, the alternate-donor control (features from another pair) scores nearly as high as the
+  true swap (0.30 vs 0.31 and 0.72 vs 0.83 for the FNO), so those swaps are not shown to be specific to the map.
+- Ordinary accuracy on unseen shapes is poor on bent (flux error 41 to 46% for flux-trained FNOs) and bypass (27 to 31%).
 
 **Step-by-step edits** (each edit applied on top of the earlier ones; exact reuse keeps every edited cell; all solutions pass
 the accuracy check; time as a multiple of warm-started GMRES, local CPU, one thread)
