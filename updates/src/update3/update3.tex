@@ -1,0 +1,80 @@
+\documentclass[11pt]{article}
+\usepackage{graphicx,booktabs,amsmath}
+\usepackage[a4paper, margin=0.9in]{geometry}
+\usepackage{fontspec}\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\makeatletter\renewcommand\section{\@startsection{section}{1}{0pt}{9pt}{3pt}{\large\bfseries}}\makeatother
+\begin{document}
+{\small DARCY FLOW EXTENDED \textperiodcentered{} PROJECT UPDATE 3}
+\begin{center}
+{\Large\bfseries Flow Redistribution in Darcy Surrogates:\\ Final Results and Limits}\\[6pt]
+Aryamann Srivastava, Varun Sathaye, Atishay Jain, Vedant S. Tiwari\\
+Indian Institute of Technology Kanpur, India \textperiodcentered{} December 2026
+\end{center}
+
+\section{Summary}
+We have completed the three items planned in Update 2: training directly on multi-contrast SPE10 rock, solver timings over
+long streams of edits, and a full manuscript. All experiments were rerun with the finalised code. Some numbers in Update 2
+came from preliminary runs, and the numbers below replace them.
+
+In short: a model can be trained to follow how flow shifts between paths after a local edit, and this works well on channel
+shapes it has seen. It weakens on new shapes and fails on raw high-contrast rock, even when trained on that rock directly.
+Exact reuse of an earlier solve is very effective for long streams of edits in one region.
+
+\section{Results}
+\textbf{1. Internal signal.} We insert the internal features of the edited case into the run on the unedited case and check
+whether the predicted flow changes correctly (1 means exactly right).
+
+\begin{center}\begin{tabular}{lcccc}
+\toprule
+Training & Seen shapes & Unseen bent & Unseen bypass & Unseen straight\\
+\midrule
+FNO, with swap term in the loss & 0.96 & 0.31 & 0.62 & 0.83\\
+FNO, response loss only & 0.19 & 0.10 & 0.15 & 0.18\\
+FNO, static flux loss & 0.21 & 0.12 & 0.11 & 0.17\\
+U-Net, with swap term in the loss & 0.88 & 0.35 & 0.27 & 0.60\\
+U-Net, response loss only & 0.10 & 0.05 & 0.06 & 0.17\\
+\bottomrule
+\end{tabular}\\[3pt]{\small Table 1. Feature-swap score, mean of three seeds.}\end{center}
+
+The strong score appears only when the swap is part of the training loss, so we describe it as a trained property. On unseen
+bent and straight channels, a control using features from a different case scores nearly as high.
+
+\textbf{2. Resolution.} Without retraining, the FNO works at $256\times256$ (4.5\% flux error, swap score 0.82). The U-Net does
+not (57\% flux error).
+
+\textbf{3. Tracer transport.} On seen shapes, particles traced through the predicted fields behave well. On the unseen bypass
+shape, 21\% of particles never reach the outlet for our best FNO, and 60\% or more for pressure-only models.
+
+\textbf{4. Other reservoir data.} On the Egg model the swap score is 0.05 without adaptation and 0.33 (FNO) or 0.29 (U-Net) after
+adapting on 24 maps. Flux errors remain above 30\%. On SPE10 with contrast rescaled to the training range, adapted models reach
+0.58 (FNO) and 0.43 (U-Net).
+
+\textbf{5. Training directly on raw SPE10.} We trained from scratch on 55 layers and tested on 20 held-out layers, where
+permeability spans about six to seven orders of magnitude. No model or loss gave usable flow. The lowest mean flux error was
+about 100 times the true flux, and all swap scores were negative. Multi-contrast training alone does not solve this, at least
+at our data and model size.
+
+\textbf{6. Long streams of edits.} Reusing the unedited solve needs a one-time setup and is then about ten times cheaper per edit
+than preconditioned GMRES. All accuracy checks against a direct solver passed.
+
+\begin{center}\begin{tabular}{lcccccc}
+\toprule
+Edits in the same region & 10 & 30 & 100 & 300 & 1000 & 2000\\
+\midrule
+Time relative to GMRES, $128\times128$ & 1.97 & 0.70 & 0.27 & 0.15 & 0.10 & 0.095\\
+Time relative to GMRES, $192\times192$ & 3.90 & 1.37 & 0.40 & 0.22 & 0.15 & 0.14\\
+\bottomrule
+\end{tabular}\\[3pt]{\small Table 2. Total time including setup. Values below 1 mean reuse is faster.}\end{center}
+
+\begin{center}\includegraphics[width=0.97\textwidth]{../../../writeup/fig_redistribution.pdf}\\
+{\small Figure 1. (a) Swap score by channel shape. (b) Accuracy of the flow change against classical solvers. (c) Transfer to the
+Egg model. (d) Share of traced particles that never reach the outlet.}\end{center}
+
+\section{What we are exploring next}
+The failure on raw SPE10 may partly come from the quantity we ask the model to predict. Flow is computed as permeability times
+the pressure gradient, so with a millionfold permeability range a very small pressure error can become a very large flow error.
+In two dimensions the model can instead predict the stream function, from which the flow follows without multiplying by
+permeability and with mass conserved exactly. We are now running a controlled comparison of the two, with the same model, data
+and seeds. We will report the outcome either way.
+\end{document}
