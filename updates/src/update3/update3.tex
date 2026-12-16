@@ -19,7 +19,8 @@ came from preliminary runs, and the numbers below replace them.
 
 In short: a model can be trained to follow how flow shifts between paths after a local edit, and this works well on channel
 shapes it has seen. It weakens on new shapes and fails on raw high-contrast rock, even when trained on that rock directly.
-Exact reuse of an earlier solve is very effective for long streams of edits in one region.
+Exact reuse of an earlier solve is very effective for long streams of edits in one region. Our most interesting new finding is in Section 3: a large part of the failure on raw rock comes from asking the model to
+predict pressure, and predicting the stream function instead reduces the flow error by about 14 times.
 
 \section{Results}
 \textbf{1. Internal signal.} We insert the internal features of the edited case into the run on the unedited case and check
@@ -71,10 +72,35 @@ Time relative to GMRES, $192\times192$ & 3.90 & 1.37 & 0.40 & 0.22 & 0.15 & 0.14
 {\small Figure 1. (a) Swap score by channel shape. (b) Accuracy of the flow change against classical solvers. (c) Transfer to the
 Egg model. (d) Share of traced particles that never reach the outlet.}\end{center}
 
-\section{What we are exploring next}
-The failure on raw SPE10 may partly come from the quantity we ask the model to predict. Flow is computed as permeability times
-the pressure gradient, so with a millionfold permeability range a very small pressure error can become a very large flow error.
-In two dimensions the model can instead predict the stream function, from which the flow follows without multiplying by
-permeability and with mass conserved exactly. We are now running a controlled comparison of the two, with the same model, data
-and seeds. We will report the outcome either way.
+\section{A new result: predicting the stream function}
+Flow is normally computed from a predicted pressure, as permeability times the pressure gradient. When permeability varies a
+millionfold, a very small pressure error becomes a very large flow error. In two dimensions the model can predict the stream
+function instead, from which the flow follows without multiplying by permeability and with mass conserved exactly. We repeated
+the experiment with the same FNO backbone, data, splits and seeds, changing the predicted quantity (the stream-function model
+has one small extra head for the total flow).
+
+\begin{center}\begin{tabular}{lccc}
+\toprule
+& Uniform-flow guess & Predict pressure & Predict stream function\\
+\midrule
+\multicolumn{4}{l}{\emph{Raw SPE10, held-out layers}}\\
+Median flux error & 116\% & 1040\% & \textbf{75\%}\\
+Total flow wrong by a factor of & 9.8 & 4.8 & \textbf{1.4}\\
+Particles that never reach the outlet & 0\% & 91\% & 3.6\%\\
+\midrule
+\multicolumn{4}{l}{\emph{Channels, unseen bypass shape}}\\
+Median flux error & 86\% & \textbf{29\%} & 34\%\\
+Particles that never reach the outlet & 0\% & 16\% & 0.3\%\\
+Error in median arrival time & 261\% or more & 315\% & \textbf{14\%}\\
+\bottomrule
+\end{tabular}\\[3pt]{\small Table 3. Mean of three seeds. The uniform-flow guess uses no learning of the map.}\end{center}
+
+On raw SPE10, changing the predicted quantity reduces the flux error by about 14 times and takes the model from worse than a
+uniform-flow guess to better than it, with very little spread across seeds (74 to 76\%). On the unseen channel shape the flux
+error is slightly worse, but particle transport is fixed: arrival-time error falls to 12 to 15\% across seeds.
+
+This does not solve SPE10. A 75\% flux error is still large, and most of the gain over the uniform guess is in getting the total
+flow and in avoiding large failures, with the detailed flow pattern improving more modestly. But it indicates that a large part
+of the failure comes from the choice of predicted quantity. We are now running ablations to rule out the alternative
+explanation that the pressure model only had a poorly weighted loss.
 \end{document}
