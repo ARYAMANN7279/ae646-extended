@@ -6,6 +6,7 @@
 \usepackage{url,etoolbox}
 \AtBeginEnvironment{thebibliography}{\scriptsize}\let\OLDbib\thebibliography\renewcommand\thebibliography[1]{\OLDbib{#1}\setlength{\parskip}{0pt}\setlength{\itemsep}{0pt}}
 \makeatletter\renewcommand\section{\@startsection{section}{1}{0pt}{4pt}{2pt}{\normalsize\bfseries}}\makeatother
+\setlength{\parindent}{0pt}\setlength{\parskip}{1.5pt}
 \begin{document}
 \begin{minipage}{0.2\textwidth}\includegraphics[width=\textwidth]{ercoftac_logo.png}\end{minipage}\hfill
 \begin{minipage}{0.75\textwidth}\fontsize{8}{10}\selectfont\textbf{4th ERCOFTAC Workshop on Machine Learning for Fluid Dynamics, April 2027, Florence, Italy}\end{minipage}
@@ -40,8 +41,9 @@ is not.
 
 Pressure error alone does not certify flow accuracy~\cite{betterscores}. We propose that Darcy benchmarks report flux and
 transport errors and state the $k_{\mathrm{eff}}$ readout; labels, data and code will be released.
+
 \vspace{-4pt}\begin{figure}[h]
-\centering\includegraphics[width=0.82\textwidth]{fig_drop.pdf}
+\centering\includegraphics[width=0.76\textwidth]{fig_drop.pdf}
 \vspace{-6pt}\caption{\small (a) Pressure vs face-flux error: test (filled), independent generator (hollow). (b) Test error by loss.}
 \label{fig:main}
 \end{figure}
