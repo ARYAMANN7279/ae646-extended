@@ -4,6 +4,7 @@ Same FNO, data, split, seeds and epochs; only the predicted quantity changes.
   pressure : predict u on cells, flux = two-point k grad u (the usual surrogate), trained with pressure + flux loss.
   stream   : predict phi = psi / Q on nodes (psi = stream function, 0 on the bottom wall, Q on the top wall) and log Q.
              Face fluxes are differences of psi: no multiplication by k, and discretely divergence-free by construction.
+Loss ablations (--arms): pressure_w5 (flux term weighted 5 instead of 0.5), pressure_fluxonly (no pressure term), stream_noflux (no flux term).
 Targets are same-grid finite-volume solutions, whose face fluxes are exactly conservative.
   python -m src.redistribution.dual --data spe10|bypass --out DIR [--epochs 100 --seeds 0 1 2 --smoke]"""
 import argparse, json, time
@@ -88,7 +89,11 @@ def qrel(px, py, tx, ty):
     return (p - t).norm(dim=1) / t.norm(dim=1).clamp_min(1e-30)
 
 
-def train(kind, seed, tr, va, dev, epochs):
+LOSS = {"pressure": (1.0, 0.5), "pressure_w5": (1.0, 5.0), "pressure_fluxonly": (0.0, 1.0), "stream": (1.0, 0.5), "stream_noflux": (1.0, 0.0)}
+
+
+def train(arm, seed, tr, va, dev, epochs):
+    kind, (wf, wq) = arm.split("_")[0], LOSS[arm]
     torch.manual_seed(seed); np.random.seed(seed)
     m = (core.FNO2d() if kind == "pressure" else StreamFNO()).to(dev)
     T = lambda d, key: torch.from_numpy(d[key]).float().to(dev)
@@ -103,10 +108,10 @@ def train(kind, seed, tr, va, dev, epochs):
         for idx in torch.randperm(len(k)).split(8):
             if kind == "pressure":
                 p = core.forward_swap(m, "fno", core.make_input(k[idx]))
-                loss = rl2(p, u[idx]) + 0.5 * core.flux_rel(p, u[idx], k[idx]).mean()
+                loss = wf * rl2(p, u[idx]) + wq * core.flux_rel(p, u[idx], k[idx]).mean()
             else:
                 p, z = m(k[idx])
-                loss = rl2(p, phi[idx]) + 0.5 * qrel(*curl(p), *curl(phi[idx])).mean() + 0.1 * F.mse_loss(z, (lq[idx] - mu) / sd)
+                loss = wf * rl2(p, phi[idx]) + wq * qrel(*curl(p), *curl(phi[idx])).mean() + 0.1 * F.mse_loss(z, (lq[idx] - mu) / sd)
             opt.zero_grad(); loss.backward(); nn.utils.clip_grad_norm_(m.parameters(), 1.0); opt.step()
         sched.step()
         m.eval()
@@ -167,19 +172,21 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", choices=["spe10", "bypass"], required=True); ap.add_argument("--out", required=True)
     ap.add_argument("--epochs", type=int, default=100); ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2]); ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--arms", nargs="+", default=["stream", "pressure"], choices=list(LOSS)); ap.add_argument("--tag", default="")
     a = ap.parse_args()
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     t0 = time.time()
     D = {s: solve_all(k) for s, k in maps(a.data, a.smoke).items()}
     out = {"data": a.data, "epochs": a.epochs, "n_maps": {s: len(d["k"]) for s, d in D.items()},
-           "trivial": trivial(D["train"], D["test"]), "runs": {"pressure": [], "stream": []}}
+           "trivial": trivial(D["train"], D["test"]), "runs": {x: [] for x in a.arms}}
     print(json.dumps(out["trivial"], indent=1), flush=True)
     Path(a.out).mkdir(parents=True, exist_ok=True)
     for sd_ in a.seeds:
-        for kind in ("stream", "pressure"):
+        for arm in a.arms:
+            kind = arm.split("_")[0]
             t1 = time.time()
-            m, mu, s_ = train(kind, sd_, D["train"], D["val"], dev, a.epochs)
+            m, mu, s_ = train(arm, sd_, D["train"], D["val"], dev, a.epochs)
             r = {"seed": sd_, **score(kind, m, D["test"], dev, mu, s_), "sec": round(time.time() - t1, 1)}
-            out["runs"][kind].append(r); print(kind, r, flush=True)
+            out["runs"][arm].append(r); print(arm, r, flush=True)
             out["elapsed_sec"] = round(time.time() - t0, 1)
-            (Path(a.out) / f"dual_{a.data}.json").write_text(json.dumps(out, indent=1))
+            (Path(a.out) / f"dual_{a.data}{a.tag}.json").write_text(json.dumps(out, indent=1))
