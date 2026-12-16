@@ -519,11 +519,9 @@ def train_model(arch, regime, seed, tr, va, device, epochs=40, bs=8, unet_target
 # 3. Step 3A: Raw-Contrast SPE10 Transfer (Download + Edits + Evaluation)
 # ==============================================================================
 
-def load_spe10_crops(n_layers=36, n=128):
-    """Horizontal permeability kx of SPE10 Model 2 (Tarbert layers 1-35, Upper Ness 36-85), 60 x 60 windows mapped to n x n. Fails if the file is missing."""
+def load_spe10_kx():
+    """Horizontal permeability kx of SPE10 Model 2 as (85 layers, 220, 60). Fails if the file is missing."""
     import glob
-    source = "spe10_model2_raw"
-    crops = {"tarbert": [], "upperness": []}
     zp = glob.glob("/kaggle/input/**/por_perm_case2a.zip", recursive=True) + glob.glob("por_perm_case2a.zip") + glob.glob("data/spe10/por_perm_case2a.zip")
     dat = glob.glob("/kaggle/input/**/spe_perm.dat", recursive=True)  # Kaggle unpacks zip datasets on mount
     if zp:
@@ -536,6 +534,14 @@ def load_spe10_crops(n_layers=36, n=128):
     raw = np.array(text.split(), dtype=np.float64)
     assert raw.size == 3 * 60 * 220 * 85, raw.size  # kx, ky, kz blocks; kx comes first (x fastest, then y, then z)
     kx = raw[: 60 * 220 * 85].reshape(85, 220, 60)
+    return kx
+
+
+def load_spe10_crops(n_layers=36, n=128):
+    """60 x 60 windows of SPE10 kx (Tarbert layers 1-35, Upper Ness 36-85) mapped to n x n."""
+    kx = load_spe10_kx()
+    source = "spe10_model2_raw"
+    crops = {"tarbert": [], "upperness": []}
     idx = np.floor(np.arange(n) * 60 / n).astype(int)
     for z in np.linspace(0, 34, n_layers // 2, dtype=int):
         w = np.maximum(kx[z, 53:113, :], 1e-3)[np.ix_(idx, idx)]

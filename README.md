@@ -118,6 +118,17 @@ the accuracy check; time as a multiple of warm-started GMRES, local CPU, one thr
 So reuse pays off only when a chain stays in one region long enough to repay the setup; with a new region each step the
 cached system grows and it loses by an order of magnitude or more.
 
+**Long edit streams** (`solver_stream_length.json`: 2,000 edits of random strength in one region, local CPU, one thread;
+all 320 checks against a direct solve pass)
+
+| Grid | Setup, once | Reuse per edit | GMRES per edit | Total time, reuse / GMRES, after 10 / 30 / 100 / 300 / 1000 / 2000 edits |
+|---|---|---|---|---|
+| 128^2 (3 regions) | 0.12 s | 0.56 ms | 6.7 ms | 1.97 / 0.70 / 0.27 / 0.15 / 0.10 / 0.095 |
+| 192^2 (1 region) | 0.67 s | 2.3 ms | 21 ms | 3.90 / 1.37 / 0.40 / 0.22 / 0.15 / 0.14 |
+
+**Zero-shot at 256x256** (in `step2_id.json`; models trained at 128 with the swap term, mean of 3 seeds): the FNO keeps 4.5% flux
+error, forward-swap 0.82 and reverse 0.83; the U-Net (middle layer) fails, with 57% flux error and a negative swap score.
+
 **Code (`src/`)**
 - `clean_labels.py`: converged labels for the PDEBench split maps -> `data/clean/`.
 - `stage4_ood.py`: shifted test sets and randomised-contrast training data; `DARCY_CLEAN=1` uses converged labels.

@@ -264,3 +264,38 @@ def serial_benchmark(n, n_parents, chains, steps, mode, seed):
     return {"n": n, "mode": mode, "steps": steps, "chains": n_parents * chains, "policies": agg,
             "reuse_over_gmres": round(agg["reuse"]["sec"] / agg["gmres"]["sec"], 3),
             "final_support_cells_median": int(np.median(final))}
+
+
+# ---- long edit streams in one region: setup cost kept separate from per-edit cost --------------------------------------
+
+def stream_length(n, n_parents, edits, seed, marks=(10, 30, 100, 300, 1000, 2000), check_every=50):
+    """One region per parent, `edits` edits in it. Reports setup time, median per-edit times and the cumulative
+    reuse/GMRES time ratio after each number of edits in `marks` (setup charged to reuse)."""
+    rng = np.random.default_rng(seed)
+    setup, t_re, t_gm, ok, checked = [], [], [], 0, 0
+    for _ in range(n_parents):
+        k, meta = make_parent("bypass", n, rng)
+        rows_list = [meta["trunk_rows"], meta["bypass_rows"]]
+        col = n // 2 + max(6, int(round(12 * n / 128.0)))
+        P = Parent(k, rows_list, col)
+        tfn = make_targets_fn(P, rows_list)
+        box = random_box(n, rng, col)
+        cache, ts = build_cache(P, support_of(box, n))
+        setup.append(ts)
+        re_, gm_ = [], []
+        for i in range(edits):
+            k_ed = apply_patch(k, box, float(np.exp(rng.uniform(np.log(0.25), np.log(4.0)))))
+            A_ed, b_ed = fv_assemble(k_ed); A_ed = A_ed.tocsc(); b_ed = b_ed.ravel()
+            f_re, dt = reuse_edit(P, cache, A_ed, b_ed); re_.append(dt)
+            u, dt = gmres_edit(P, A_ed, b_ed); t0 = time.perf_counter(); f_gm = tfn(k_ed, u); gm_.append(dt + time.perf_counter() - t0)
+            if i % check_every == 0:
+                ft = tfn(k_ed, spl.spsolve(A_ed, b_ed))
+                for f in (f_re, f_gm):
+                    err = np.abs(f - ft) / np.maximum(np.abs(ft), 1e-12)
+                    checked += 1; ok += int(err[0] <= TOL_OUT and err[1:].max() <= TOL_SEC)
+        t_re.append(re_); t_gm.append(gm_)
+    t_re, t_gm = np.array(t_re), np.array(t_gm)
+    ratio = {str(m): round(float((np.sum(setup) + t_re[:, :m].sum()) / t_gm[:, :m].sum()), 3) for m in marks if m <= edits}
+    return {"n": n, "regions": n_parents, "edits_per_region": edits, "setup_sec_median": round(float(np.median(setup)), 4),
+            "reuse_ms_per_edit": round(1e3 * float(np.median(t_re)), 3), "gmres_ms_per_edit": round(1e3 * float(np.median(t_gm)), 3),
+            "cumulative_reuse_over_gmres": ratio, "pass": ok, "checked": checked}

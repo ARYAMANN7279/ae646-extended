@@ -91,6 +91,52 @@ def run_solver(a):
     (Path(a.out) / "solver.json").write_text(json.dumps(out, indent=1))
 
 
+def spe10_direct(a):
+    """Train from scratch on multi-contrast SPE10 pairs and test on held-out blocks of layers (no synthetic pretraining).
+    Three windows per layer. Split is by contiguous layer blocks so that neighbouring layers do not leak into the test set."""
+    dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    t0 = time.time()
+    layers = {"train": [*range(0, 24), *range(35, 66)], "val": [*range(24, 28), *range(66, 72)], "test": [*range(28, 35), *range(72, 85)]}
+    if a.smoke:
+        layers = {k: v[:2] for k, v in layers.items()}
+    kx = core.load_spe10_kx()
+    idx = np.floor(np.arange(128) * 60 / 128).astype(int)
+    def pairs(zs):
+        ks = []
+        for z in zs:
+            for y0 in (10, 80, 150):
+                w = np.maximum(kx[z, y0:y0 + 60, :], 1e-3)[np.ix_(idx, idx)]
+                ks.append(w / w.max())
+        return core.build_spe10_pairs({"spe10": ks}, 128)
+    tr, va, te = (pairs(layers[k]) for k in ("train", "val", "test"))
+    kt = torch.from_numpy(te["k_base"])
+    lin = (1 - (torch.arange(128) + 0.5) / 128).expand_as(kt)
+    out = {"layers": layers, "epochs": a.epochs, "train": _pair_counts(tr), "test": _pair_counts(te),
+           "decades_median": float(np.median(-np.log10(te["k_base"].min((1, 2))))),
+           "linear_pressure_flux_rel": float(core.flux_rel(lin, torch.from_numpy(te["u_base"]), kt).mean()), "runs": {}}
+    Path(a.out).mkdir(parents=True, exist_ok=True)
+    for regime in ("pressure_only", "static_flux", "response", "paired_response"):
+        key = f"{a.arch}_{regime}" + ("_mid" if a.arch == "unet" else "")
+        out["runs"][key] = []
+        for sd in a.seeds:
+            t1 = time.time()
+            m = core.train_model(a.arch, regime, sd, tr, va, dev, epochs=a.epochs, unet_target="mid")
+            r = {"seed": sd, "test": core.eval_suite(m, a.arch, te, dev, unet_target="mid"), "train_sec": round(time.time() - t1, 1)}
+            out["runs"][key].append(r)
+            print(key, sd, {k: round(v, 3) for k, v in r["test"].items() if v == v}, flush=True)
+            out["elapsed_sec"] = round(time.time() - t0, 1)
+            (Path(a.out) / f"spe10_direct_{a.arch}.json").write_text(json.dumps(out, indent=1))
+
+
+def run_stream_length(a):
+    Path(a.out).mkdir(parents=True, exist_ok=True)
+    out = {"rows": []}
+    for n, np_ in ((128, 3), (192, 1)):
+        out["rows"].append(solver.stream_length(n, np_, 2000, 41 + n))
+        (Path(a.out) / "solver_stream_length.json").write_text(json.dumps(out, indent=1))
+        print(json.dumps(out["rows"][-1], indent=1), flush=True)
+
+
 def run_serial(a):
     """Step-by-step edits: every edit is applied on top of the earlier ones. Chains stop at 16 steps (128^2) and 8 (192^2);
     the union-support cache of exact reuse grows with every new location."""
@@ -115,4 +161,8 @@ if __name__ == "__main__":
     p.set_defaults(f=step2)
     p = sub.add_parser("solver"); p.add_argument("--out", required=True); p.set_defaults(f=run_solver)
     p = sub.add_parser("serial"); p.add_argument("--out", required=True); p.set_defaults(f=run_serial)
+    p = sub.add_parser("spe10"); p.add_argument("--arch", choices=["fno", "unet"], required=True); p.add_argument("--out", required=True)
+    p.add_argument("--epochs", type=int, default=100); p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2]); p.add_argument("--smoke", action="store_true")
+    p.set_defaults(f=spe10_direct)
+    p = sub.add_parser("stream"); p.add_argument("--out", required=True); p.set_defaults(f=run_stream_length)
     a = ap.parse_args(); a.f(a)
