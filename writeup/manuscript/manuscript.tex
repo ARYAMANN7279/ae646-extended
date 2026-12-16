@@ -1,0 +1,159 @@
+\documentclass[11pt]{article}
+\usepackage{graphicx,booktabs,amsmath}
+\usepackage[a4paper, margin=1in]{geometry}
+\usepackage{fontspec}\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\usepackage{authblk,url}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\title{\bfseries Accurate pressure, misplaced flow:\\ flow redistribution and transfer limits in Darcy neural operators}
+\author{Aryamann Srivastava, Varun Sathaye, Atishay Jain, Vedant S. Tiwari}
+\affil{Indian Institute of Technology Kanpur, India}
+\date{December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+\noindent Neural operators for Darcy flow are usually ranked by pressure error, while applications use the flux and the transport it
+drives. We show that sub-percent pressure error can coexist with more than 10\% face-flux error, and that the training loss
+decides much of this gap. We then test whether models follow how flow redistributes between paths after a local change in
+permeability, both in their outputs and in their internal features. Models can be trained so that transplanting internal
+features reproduces the flow change, but this is largely a trained property and it weakens on unseen channel shapes. On raw
+SPE10 rock, neither transfer nor direct training gives usable fluxes. On the solver side, exact reuse of the unedited
+factorisation is about ten times cheaper than preconditioned GMRES over long streams of edits in one region, and slower for
+one-off edits.
+\end{abstract}
+
+\section{Introduction}
+Steady single-phase flow in a porous medium satisfies $-\nabla\cdot(\kappa\nabla u)=f$. Surrogates for the map
+$\kappa\mapsto u$ are commonly compared by the relative $L^2$ error of $u$~\cite{pdebench}. The quantities of interest are
+usually different: the flux $q=-\kappa\nabla u$, travel times, and how both change when the medium is modified. Because
+$\kappa$ multiplies the gradient and can vary by orders of magnitude, a small error in $u$ need not mean a small error in $q$
+(see also~\cite{betterscores}). We ask four questions: (i) how far does pressure accuracy carry over to flow accuracy; (ii) do
+models capture redistribution of flow after a local edit; (iii) does this survive new channel shapes and new reservoir
+models; (iv) when is a classical solver that reuses earlier work the better tool.
+
+\section{Setup}
+Reference solutions come from a cell-centred finite-volume solver with harmonic face transmissibilities, solved on a
+$2\times$ refined grid and cell-averaged to $128\times128$. Following~\cite{flowguard} we re-solved the PDEBench split; the
+published labels deviate by 5.8\% on average. We train FNO~\cite{fno}, U-Net~\cite{unet} and, for the loss comparison,
+DeepONet~\cite{deeponet}, with three seeds. Flow is scored by relative face-flux error, particle-tracking breakthrough times
+and effective permeability $k_{\mathrm{eff}}$.
+
+\section{Pressure accuracy against flow accuracy}
+With an $L^2$ loss, pressure errors of 0.26\% (FNO) and 0.17\% (U-Net) come with face-flux errors above 10\% and 8 to 12\%
+error in the late breakthrough time $t_{95}$ (Fig.~\ref{fig:drop}). Over 48 models, pressure and flux errors rank only weakly
+alike (Kendall $\tau=0.26$), and the best model on pressure is 19th on flux. An $H^1$ loss~\cite{sobolevfno} or a PDE-residual
+loss~\cite{pino} reduces flux error to 2.4 to 4.2\%. A permeability-weighted face-flux loss is best, at 1.7 to 2.9\% flux error
+and 1.7 to 2.4\% on $t_{95}$. DeepONet stays above 40\% flux error with every loss.
+
+\begin{figure}[h]\centering\includegraphics[width=\textwidth]{../fig_drop.pdf}
+\caption{(a) Pressure error against face-flux error, on test maps and on maps from an independent generator. (b) Test error
+by training loss.}\label{fig:drop}\end{figure}
+
+The readout of $k_{\mathrm{eff}}$ matters as well: the same $L^2$ predictions give 9 to 13\% error from the outlet flux and
+below 0.6\% from an interior section or from dissipated energy. Total flow is nearly right, while its placement is not. On maps
+from another generator, face-flux error is 36 to 194\% with $L^2$, 16 to 22\% with $H^1$ and 8 to 16\% with the face-flux loss.
+
+\section{Flow redistribution under local edits}
+\subsection{Benchmark}
+We generate straight, bent and bypass channel maps and pair each with a locally edited copy. For bypass maps we also construct
+\emph{outlet-matched} pairs: one branch is opened and the other is restricted so that the outlet flow changes by less than
+$10^{-6}$, while the trunk and bypass flows shift by medians of 8.1\% and 9.1\%. The median tracer time changes by more than
+5\% in all 12 such pairs. An outlet measurement alone would miss these edits. The locked test set has 48 pairs.
+
+\subsection{Internal features}
+We compare four training objectives: pressure only; pressure and flux (static flux); static flux plus a loss on the flux
+\emph{change} between the two maps (response); and response plus a loss on the flux change produced when features of the edited
+map are inserted, inside the edit region, into the forward pass of the unedited map (swap term). At test time we perform this
+insertion and score the predicted flux change outside the edit region by one minus its relative error, so 1 is exact.
+
+\begin{table}[h]\centering
+\begin{tabular}{lcccc}\toprule
+Training & Seen shapes & Bent held out & Bypass held out & Straight held out\\\midrule
+FNO, with swap term & 0.96 & 0.31 & 0.62 & 0.83\\
+FNO, response & 0.19 & 0.10 & 0.15 & 0.18\\
+FNO, static flux & 0.21 & 0.12 & 0.11 & 0.17\\
+U-Net, with swap term & 0.88 & 0.35 & 0.27 & 0.60\\
+U-Net, response & 0.10 & 0.05 & 0.06 & 0.17\\\bottomrule
+\end{tabular}
+\caption{Forward-swap score, mean of three seeds. U-Net features are swapped at the bottleneck.}\end{table}
+
+A strong score requires the swap term. Without it, response training scores close to static-flux training, even though its
+ordinary predictions of branch flow are equally good on seen shapes (branch magnitude error 2\% for the FNO with and without
+the term). We therefore read the strong score as a property that can be trained into the model, and not as evidence that it
+emerges on its own. On unseen shapes the score drops. On unseen bent and straight shapes a control that inserts features from a
+\emph{different} pair scores nearly as high (0.30 against 0.31, and 0.72 against 0.83, for the FNO), so specificity to the edit is
+not established there. On the unseen bypass shape, swaps move both branches in the right direction in 100\% (FNO) and 96\%
+(U-Net) of pairs.
+
+\subsection{Resolution and transport}
+Applied without retraining at $256\times256$, the FNO with the swap term keeps 4.5\% flux error and a swap score of 0.82. The
+corresponding U-Net fails (57\% flux error, negative score). Tracing particles through predicted fields works on seen shapes
+(0\% of particles lost for the FNO with the swap term). On the unseen bypass shape the same model loses 21\% of particles and
+pressure-only models lose 60\% or more. This is consistent with the predicted fields not conserving flow, though we did not
+isolate that cause.
+
+\section{Transfer to reservoir models}
+We test on SPE10 Model 2~\cite{spe10} and on the Egg model~\cite{egg}. No setting transfers well zero-shot from raw maps. On the
+Egg model the models with the swap term score about 0.05 zero-shot and 0.33 (FNO) and 0.29 (U-Net) after 20 epochs of adaptation
+on 24 maps, with flux errors still above 30\%; without the swap term adapted scores stay below 0.07. On SPE10 with permeability
+contrast rescaled to the training range, adapted models reach 0.58 (FNO) and 0.43 (U-Net).
+
+Raw SPE10 is different in kind. To check whether its failure is only a consequence of synthetic pretraining, we trained from
+scratch on raw SPE10 (55 layers, 165 pairs) and tested on 20 layers held out in contiguous blocks (60 pairs, median contrast
+about 6.6 orders of magnitude). Table~\ref{tab:spe} shows that no architecture or objective gives usable fluxes. Flux-aware
+objectives reduce the flux error by up to an order of magnitude relative to pressure-only training, but it remains about 100
+times the true flux at best, and every swap score is negative. At this data size and with these models, multi-contrast training
+alone does not solve the problem.
+
+\begin{table}[h]\centering
+\begin{tabular}{lccc}\toprule
+Model & Pressure error & Flux error ($\times$ true flux) & Forward-swap score\\\midrule
+FNO, pressure only & 23\% & 1888 & $-486$\\
+FNO, static flux & 51\% & 289 & $-94$\\
+FNO, response & 59\% & 102 & $-8.4$\\
+FNO, with swap term & 58\% & 142 & $-17$\\
+U-Net, pressure only & 18\% & 871 & $-94$\\
+U-Net, static flux & 52\% & 256 & $-31$\\
+U-Net, response & 60\% & 229 & $-2.3$\\
+U-Net, with swap term & 59\% & 257 & $-2.7$\\\bottomrule
+\end{tabular}
+\caption{Training from scratch on raw SPE10, tested on held-out layers, mean of three seeds. Flux error is the relative $L^2$
+error expressed as a multiple of the true flux norm.}\label{tab:spe}\end{table}
+
+\begin{figure}[h]\centering\includegraphics[width=\textwidth]{../fig_redistribution.pdf}
+\caption{(a) Swap score by channel shape. (b) Accuracy of the predicted flux change against classical approximate solvers. (c)
+Transfer to the Egg model. (d) Share of traced particles that never reach the outlet.}\end{figure}
+
+\section{Classical solvers and exact reuse}
+On the locked test set, two iterations of GMRES preconditioned with the factorisation of the unedited problem score 0.99 on the
+flux change (about 5 ms per edit on a laptop CPU). The best surrogate scores 0.97. We did not time surrogate inference and make
+no speed comparison.
+
+A local edit changes the system matrix on a small set of cells, so the edited solution can be obtained exactly through a small
+dense system once the corresponding columns of the inverse are computed. Table~\ref{tab:solver} separates this one-time setup
+from the per-edit cost.
+
+\begin{table}[h]\centering
+\begin{tabular}{lccccccccc}\toprule
+&&\multicolumn{2}{c}{Per edit (ms)}&\multicolumn{6}{c}{Total time, reuse / GMRES, after $N$ edits}\\\cmidrule(lr){3-4}\cmidrule(lr){5-10}
+Grid & Setup & Reuse & GMRES & 10 & 30 & 100 & 300 & 1000 & 2000\\\midrule
+$128^2$ & 0.12 s & 0.56 & 6.7 & 1.97 & 0.70 & 0.27 & 0.15 & 0.10 & 0.095\\
+$192^2$ & 0.67 s & 2.3 & 21 & 3.90 & 1.37 & 0.40 & 0.22 & 0.15 & 0.14\\\bottomrule
+\end{tabular}
+\caption{Edits of random strength in one region, single CPU thread, setup charged to reuse. All 320 checks against a direct
+solve pass.}\label{tab:solver}\end{table}
+
+Reuse therefore wins only for streams that stay in a region. When most edits are at new locations it is 7 to 17 times slower
+than GMRES if always used, and for cumulative edits that move to a new region at every step it is more than 10 times slower.
+
+\section{Limitations}
+All experiments are two-dimensional, steady and single-phase. Neural results use three seeds and modest training and test sets.
+The raw SPE10 result is for models of the size used here trained on 165 pairs, and does not rule out larger models, more data or
+formulations that enforce conservation. Solver timings are from one laptop CPU and are reported as ratios where possible.
+
+\section{Conclusion}
+Pressure error alone does not certify a Darcy surrogate. Benchmarks should report flux and transport errors, state how
+$k_{\mathrm{eff}}$ is read, and include local edits and held-out geometries. Flux-aware training closes much of the gap in
+distribution. High-contrast rock remains open, and for repeated local edits an exact classical method is a strong alternative.
+
+\bibliographystyle{unsrt}\bibliography{refs}
+\end{document}

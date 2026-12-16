@@ -129,6 +129,18 @@ all 320 checks against a direct solve pass)
 **Zero-shot at 256x256** (in `step2_id.json`; models trained at 128 with the swap term, mean of 3 seeds): the FNO keeps 4.5% flux
 error, forward-swap 0.82 and reverse 0.83; the U-Net (middle layer) fails, with 57% flux error and a negative swap score.
 
+**Training directly on raw SPE10** (`spe10_direct_*.json`: from scratch, 165 pairs from 55 layers, tested on 60 pairs from 20 layers
+held out in contiguous blocks, median contrast about 6.6 decades; mean of 3 seeds)
+
+| Model | Pressure error | Flux error (x true flux) | Forward-swap score |
+|---|---|---|---|
+| FNO, pressure only / static flux / response / swap term | 23 / 51 / 59 / 58% | 1888 / 289 / 102 / 142 | -486 / -94 / -8.4 / -17 |
+| U-Net, pressure only / static flux / response / swap term | 18 / 52 / 60 / 59% | 871 / 256 / 229 / 257 | -94 / -31 / -2.3 / -2.7 |
+
+Direct multi-contrast training does not give usable fluxes at this data and model size.
+
+Full manuscript: `writeup/manuscript/manuscript.pdf`.
+
 **Code (`src/`)**
 - `clean_labels.py`: converged labels for the PDEBench split maps -> `data/clean/`.
 - `stage4_ood.py`: shifted test sets and randomised-contrast training data; `DARCY_CLEAN=1` uses converged labels.
