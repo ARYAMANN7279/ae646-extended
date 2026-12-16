@@ -107,3 +107,14 @@ def test_serial_edits_reuse_matches_direct():
         r = solver.serial_benchmark(64, 1, 2, 5, mode, seed=3)
         assert r["policies"]["reuse"]["pass_rate"] == 1.0
         assert r["policies"]["gmres"]["pass_rate"] == 1.0
+
+
+def test_stream_function_reproduces_fv_fluxes():
+    from src.redistribution import dual
+    rng = np.random.default_rng(3)
+    k = np.exp(rng.normal(0, 2.0, (32, 32)))[None]
+    d = dual.solve_all(k)
+    qx, qy = dual.curl(d["phi"] * d["Q"][:, None, None])
+    scale = np.abs(d["qx"]).max()
+    assert np.abs(qx - d["qx"]).max() / scale < 1e-9 and np.abs(qy - d["qy"]).max() / scale < 1e-7
+    assert np.abs(np.diff(qx, axis=-1) + np.diff(qy, axis=-2)).max() / scale < 1e-12

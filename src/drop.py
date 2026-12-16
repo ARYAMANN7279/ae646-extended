@@ -65,10 +65,10 @@ def keff(u, k):
     return qx[..., :, -1].sum(-1), qx[..., :, 0].sum(-1)        # outlet, inlet
 
 
-def track(u, k, P=400, max_steps=40000):
+def track(u, k, P=400, max_steps=40000, q=None):
     """Pollock tracking for a batch of maps (M, N, N). Returns arrival times (M, P) (inf = lost: stuck or back out
     through the inlet). Time unit: homogeneous k = 1 gives t = 1."""
-    qx, qy = faces(u, k); M, n = u.shape[0], u.shape[-1]
+    qx, qy = faces(u, k) if q is None else q; M, n = qx.shape[0], qx.shape[-2]
     vx, vy = qx * n * n, qy * n * n                               # cells per unit time (velocity / h, velocity = q / h)
     qin = np.clip(qx[:, :, 0], 0, None); cum = np.cumsum(qin, 1); cum /= cum[:, -1:]
     s = (np.arange(P) + 0.5) / P
