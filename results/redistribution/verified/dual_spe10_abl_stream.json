@@ -1,0 +1,82 @@
+{
+ "data": "spe10",
+ "epochs": 100,
+ "n_maps": {
+  "train": 330,
+  "val": 60,
+  "test": 120
+ },
+ "trivial": {
+  "uniform_flow": {
+   "flux_median": 1.157496491967971,
+   "flux_mean": 4.946907599305265,
+   "flux_p90": 13.313148128437323,
+   "flux_median_trueQ": 0.8573086060699171,
+   "Q_factor_median": 9.834386783262147,
+   "div_median": 0.0,
+   "lost": 0.0,
+   "lost_reference": 0.0,
+   "t50_err_median": 6.1731339830207625,
+   "t50_maps_finite": 24
+  },
+  "mean_train_flow": {
+   "flux_median": 1.1985935972664081,
+   "flux_mean": 5.086425996154897,
+   "flux_p90": 13.743111728563717,
+   "flux_median_trueQ": 0.8628988110234966,
+   "Q_factor_median": 9.834386783262147,
+   "div_median": 5.544666913119533e-18,
+   "lost": 0.0,
+   "lost_reference": 0.0,
+   "t50_err_median": 6.231564488002656,
+   "t50_maps_finite": 24
+  }
+ },
+ "runs": {
+  "stream_noflux": [
+   {
+    "seed": 0,
+    "flux_median": 0.8897231014760156,
+    "flux_mean": 1.0024776814776033,
+    "flux_p90": 1.2205277295854642,
+    "flux_median_trueQ": 0.9465582985480239,
+    "Q_factor_median": 1.5412222092391223,
+    "div_median": 1.5311091684458498e-18,
+    "lost": 0.1253125,
+    "lost_reference": 0.0,
+    "t50_err_median": 0.8549119370198628,
+    "t50_maps_finite": 24,
+    "sec": 374.2
+   },
+   {
+    "seed": 1,
+    "flux_median": 0.8740692574537132,
+    "flux_mean": 0.9909434102436696,
+    "flux_p90": 1.3122968664797137,
+    "flux_median_trueQ": 0.910149149064075,
+    "Q_factor_median": 1.616597614271139,
+    "div_median": 1.4777899295701388e-18,
+    "lost": 0.1446875,
+    "lost_reference": 0.0,
+    "t50_err_median": 0.8836162545338055,
+    "t50_maps_finite": 24,
+    "sec": 368.5
+   },
+   {
+    "seed": 2,
+    "flux_median": 0.9114398985929941,
+    "flux_mean": 1.1514088982063575,
+    "flux_p90": 1.4522474592670673,
+    "flux_median_trueQ": 0.9569287364833032,
+    "Q_factor_median": 1.4356910733373798,
+    "div_median": 2.472835918278543e-18,
+    "lost": 0.12114583333333333,
+    "lost_reference": 0.0,
+    "t50_err_median": 0.6070057834428515,
+    "t50_maps_finite": 24,
+    "sec": 368.1
+   }
+  ]
+ },
+ "elapsed_sec": 1408.0
+}

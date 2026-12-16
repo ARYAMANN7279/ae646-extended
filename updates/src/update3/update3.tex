@@ -100,7 +100,22 @@ uniform-flow guess to better than it, with very little spread across seeds (74 t
 error is slightly worse, but particle transport is fixed: arrival-time error falls to 12 to 15\% across seeds.
 
 This does not solve SPE10. A 75\% flux error is still large, and most of the gain over the uniform guess is in getting the total
-flow and in avoiding large failures, with the detailed flow pattern improving more modestly. But it indicates that a large part
-of the failure comes from the choice of predicted quantity. We are now running ablations to rule out the alternative
-explanation that the pressure model only had a poorly weighted loss.
+flow and in avoiding large failures, with the detailed flow pattern improving more modestly. But it indicates that a large part of the failure comes from the choice of predicted quantity.
+
+We checked the obvious alternative explanation, that the pressure model only had a poorly weighted loss. It does not hold:
+
+\begin{center}\begin{tabular}{lc}
+\toprule
+Raw SPE10, held-out layers & Median flux error\\
+\midrule
+Pressure, standard loss & 1040\%\\
+Pressure, flux term weighted 10 times more & 1030\%\\
+Pressure, trained on the flux loss only & 940\%\\
+\midrule
+Stream function, no flux term at all & 89\%\\
+Stream function, with flux term & \textbf{75\%}\\
+\bottomrule
+\end{tabular}\\[3pt]{\small Table 4. Loss ablations, mean of three seeds.}\end{center}
+
+No reweighting rescues the pressure model, while the stream-function model stays far ahead even without any flux term.
 \end{document}

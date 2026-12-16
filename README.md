@@ -141,6 +141,20 @@ Direct multi-contrast training does not give usable fluxes at this data and mode
 
 Full manuscript: `writeup/manuscript/manuscript.pdf`.
 
+**Pressure output versus stream-function output** (`dual_*.json`, `src/redistribution/dual.py`: same FNO backbone, maps, splits,
+seeds; same-grid finite-volume targets; mean of 3 seeds)
+
+| | Uniform-flow guess | Pressure | Stream function |
+|---|---|---|---|
+| Raw SPE10, median flux error | 116% | 1040% | 75% |
+| Raw SPE10, particles lost | 0% | 91% | 3.6% |
+| Unseen bypass, median flux error | 86% | 29% | 34% |
+| Unseen bypass, particles lost | 0% | 16% | 0.3% |
+| Unseen bypass, median arrival-time error | 261 to 556% | 315% | 14% |
+
+Loss ablations on raw SPE10 (median flux error): pressure with 10x flux weight 1030%, pressure with flux loss only 940%,
+stream function with no flux term 89%.
+
 **Code (`src/`)**
 - `clean_labels.py`: converged labels for the PDEBench split maps -> `data/clean/`.
 - `stage4_ood.py`: shifted test sets and randomised-contrast training data; `DARCY_CLEAN=1` uses converged labels.

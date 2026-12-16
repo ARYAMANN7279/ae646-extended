@@ -37,13 +37,13 @@ but below 0.6\% from an interior section or from dissipated energy (retrained, t
 is not. 
 
 \textbf{Shift.} On maps from another generator, face-flux error is 36--194\% with $L^2$, 16 to 22\% with $H^1$ and
-8 to 16\% with the face-flux loss. On SPE10~\cite{spe10} maps PDEBench-trained models exceed 20\%.
+8 to 16\% with the face-flux loss. On SPE10~\cite{spe10}, predicting a stream function, not $u$, cuts median flux error from 1040\% to 75\%.
 
 Pressure error alone does not certify flow accuracy~\cite{betterscores}. We propose that Darcy benchmarks report flux and
 transport errors and state the $k_{\mathrm{eff}}$ readout; labels, data and code will be released.
 
 \vspace{-4pt}\begin{figure}[h]
-\centering\includegraphics[width=0.76\textwidth]{fig_drop.pdf}
+\centering\includegraphics[width=0.645\textwidth]{fig_drop.pdf}
 \vspace{-6pt}\caption{\small (a) Pressure vs face-flux error: test (filled), independent generator (hollow). (b) Test error by loss.}
 \label{fig:main}
 \end{figure}

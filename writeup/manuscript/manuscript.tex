@@ -16,7 +16,8 @@ drives. We show that sub-percent pressure error can coexist with more than 10\% 
 decides much of this gap. We then test whether models follow how flow redistributes between paths after a local change in
 permeability, both in their outputs and in their internal features. Models can be trained so that transplanting internal
 features reproduces the flow change, but this is largely a trained property and it weakens on unseen channel shapes. On raw
-SPE10 rock, neither transfer nor direct training gives usable fluxes. On the solver side, exact reuse of the unedited
+SPE10 rock, pressure-predicting models fail by an order of magnitude even when trained on it directly; predicting the stream
+function instead, with the same backbone and data, reduces the median flux error from 1040\% to 75\%. On the solver side, exact reuse of the unedited
 factorisation is about ten times cheaper than preconditioned GMRES over long streams of edits in one region, and slower for
 one-off edits.
 \end{abstract}
@@ -123,6 +124,39 @@ error expressed as a multiple of the true flux norm.}\label{tab:spe}\end{table}
 \caption{(a) Swap score by channel shape. (b) Accuracy of the predicted flux change against classical approximate solvers. (c)
 Transfer to the Egg model. (d) Share of traced particles that never reach the outlet.}\end{figure}
 
+\section{The choice of predicted variable}
+The failure above suggests a cause. A pressure surrogate obtains flux by multiplying a predicted gradient by $\kappa$, so
+with six decades of contrast a negligible pressure error can dominate the flux. In two dimensions a divergence-free flux can
+instead be written as $q=(\partial_y\psi,-\partial_x\psi)$. We predict $\psi/Q$ on grid nodes, with the wall values imposed,
+together with $\log Q$ from a small extra head, where $Q$ is the total flow. Face fluxes are differences of $\psi$: they
+involve no multiplication by $\kappa$ and are discretely conservative by construction.
+
+We compare the two outputs with the same FNO backbone, maps, splits, seeds and epochs, against same-grid finite-volume
+solutions (Table~\ref{tab:dual}). On raw SPE10 the median flux error falls from 1040\% to 75\% (74 to 76\% across seeds), below
+the 116\% of a uniform-flow guess. On the unseen bypass shape the flux error is slightly worse, but particle loss falls from
+16\% to 0.3\% and the error in median arrival time from 315\% to 14\%.
+
+\begin{table}[h]\centering
+\begin{tabular}{lcccc}\toprule
+& Median flux error & $Q$ wrong by factor & Particles lost & Arrival-time error\\\midrule
+\multicolumn{5}{l}{\emph{Raw SPE10, held-out layers}}\\
+Uniform-flow guess & 116\% & 9.8 & 0\% & 617\%\\
+Pressure & 1040\% & 4.8 & 91\% & not measurable\\
+Stream function & \textbf{75\%} & \textbf{1.4} & 3.6\% & \textbf{56\%}\\\midrule
+\multicolumn{5}{l}{\emph{Channels, unseen bypass shape}}\\
+Uniform-flow guess & 86\% & 1.42 & 0\% & 556\%\\
+Pressure & \textbf{29\%} & 1.20 & 16\% & 315\%\\
+Stream function & 34\% & 1.19 & 0.3\% & \textbf{14\%}\\\bottomrule
+\end{tabular}
+\caption{Pressure against stream-function output, mean of three seeds. Transport is evaluated on 24 test maps.}\label{tab:dual}
+\end{table}
+
+The result is not explained by loss weighting. On SPE10, weighting the flux term ten times more leaves the pressure model at
+1030\%, and training it on the flux loss alone gives 940\%, while the stream-function model trained with no flux term at all
+reaches 89\%. This does not make raw SPE10 solved: with the true $Q$ given, the stream-function error is 73\% against 86\% for
+uniform flow, so much of the gain lies in total flow and in removing catastrophic errors, and the detailed pattern improves
+more modestly. The construction as used here is specific to two dimensions.
+
 \section{Classical solvers and exact reuse}
 On the locked test set, two iterations of GMRES preconditioned with the factorisation of the unedited problem score 0.99 on the
 flux change (about 5 ms per edit on a laptop CPU). The best surrogate scores 0.97. We did not time surrogate inference and make
@@ -153,7 +187,8 @@ formulations that enforce conservation. Solver timings are from one laptop CPU a
 \section{Conclusion}
 Pressure error alone does not certify a Darcy surrogate. Benchmarks should report flux and transport errors, state how
 $k_{\mathrm{eff}}$ is read, and include local edits and held-out geometries. Flux-aware training closes much of the gap in
-distribution. High-contrast rock remains open, and for repeated local edits an exact classical method is a strong alternative.
+distribution. On high-contrast rock much of the failure is caused by predicting pressure, and a stream-function output removes
+it, though accurate flow patterns there remain open, and for repeated local edits an exact classical method is a strong alternative.
 
 \bibliographystyle{unsrt}\bibliography{refs}
 \end{document}
