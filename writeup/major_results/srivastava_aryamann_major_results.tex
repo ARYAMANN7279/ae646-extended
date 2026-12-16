@@ -1,0 +1,91 @@
+\documentclass[11pt]{article}
+\usepackage{graphicx,booktabs,amsmath}
+\usepackage[a4paper, margin=0.9in]{geometry}
+\usepackage{fontspec}\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\makeatletter\renewcommand\section{\@startsection{section}{1}{0pt}{9pt}{3pt}{\large\bfseries}}\makeatother
+\begin{document}
+\begin{center}
+{\Large\bfseries Accurate pressure, misplaced flow:\\ major results}\\[6pt]
+Aryamann Srivastava, Varun Sathaye, Atishay Jain, Vedant S. Tiwari\\
+Indian Institute of Technology Kanpur
+\end{center}
+
+\section{Question}
+Neural operators for Darcy flow are usually ranked by their pressure error. In practice we need the flow: how much fluid
+goes through which path, and how long it takes. We ask whether a small pressure error means the flow is right, and what
+happens to the flow when the rock is edited locally.
+
+\section{Setup}
+We use steady Darcy flow on $128\times128$ permeability maps, with reference solutions from a finite-volume solver on a
+refined grid. We train FNO and U-Net models, three seeds each, and score pressure, face fluxes, particle breakthrough
+times and effective permeability.
+
+\section{Main results}
+\textbf{1. Good pressure does not mean good flow.} With the usual $L^2$ loss, a pressure error of 0.17 to 0.26\% comes with
+more than 10\% face-flux error and 8 to 12\% error in late breakthrough time. Over 48 models the pressure ranking and the
+flux ranking agree only weakly (Kendall $\tau=0.26$). The model that is best on pressure is 19th on flux.
+
+\textbf{2. The loss matters.} An $H^1$ loss or a PDE-residual loss brings flux error down to 2.4 to 4.2\%. A
+permeability-weighted face-flux loss is best, at 1.7 to 2.9\%, with 1.7 to 2.4\% error in late breakthrough time. DeepONet
+stays above 40\% flux error with every loss.
+
+\textbf{3. How effective permeability is read matters.} The same $L^2$ predictions give 9 to 13\% error when flow is read at
+the outlet, but below 0.6\% from an interior section or from dissipated energy. The total flow is nearly right. Its
+placement is wrong.
+
+\textbf{4. Out of distribution the gap grows.} On maps from a different generator, face-flux error is 36 to 194\% with $L^2$,
+16 to 22\% with $H^1$ and 8 to 16\% with the face-flux loss. On SPE10 rock maps, models trained on PDEBench exceed 20\%.
+
+\begin{center}\includegraphics[width=0.98\textwidth]{../fig_drop.pdf}\\
+{\small Figure 1. (a) Pressure error against face-flux error. (b) Test error by training loss.}\end{center}
+
+\section{Extension: does the model follow flow redistribution?}
+We then built pairs of maps that differ by a small local edit which moves flow from one channel to another. To test whether
+the model carries this change internally, we take the internal features of the edited case, put them into the run on the
+unedited case, and check whether the predicted flow outside the edit changes correctly. A score of 1 means exactly right.
+
+\begin{center}\begin{tabular}{lcccc}
+\toprule
+Training & Seen shapes & Unseen bent & Unseen bypass & Unseen straight\\
+\midrule
+FNO, with swap term in the loss & 0.96 & 0.31 & 0.62 & 0.83\\
+FNO, response loss only & 0.19 & 0.10 & 0.15 & 0.18\\
+FNO, static flux loss & 0.21 & 0.12 & 0.11 & 0.17\\
+U-Net, with swap term in the loss & 0.88 & 0.35 & 0.27 & 0.60\\
+U-Net, response loss only & 0.10 & 0.05 & 0.06 & 0.17\\
+\bottomrule
+\end{tabular}\\[3pt]{\small Table 1. Feature-swap score, mean of three seeds.}\end{center}
+
+\textbf{5. An accurate output does not imply a usable internal signal.} A strong swap result appears only when the swap
+itself is part of the training loss. It should therefore be read as a trained property. It weakens on unseen channel
+shapes, most on bent channels. On bent and straight channels a control that uses features from a different case scores
+nearly as high, so part of the effect is not specific to the edit.
+
+\textbf{6. Transport can fail on unseen channel shapes.} On seen shapes, particles traced through the predicted fields
+behave well (0\% lost for the FNO with the swap term). On the unseen bypass shape, 21\% of particles never reach the outlet
+for the same model, and 60\% or more for pressure-only models.
+
+\textbf{7. Transfer to other reservoir datasets needs adaptation.} On the Egg reservoir model the swap score is about 0.05 without
+adaptation. After adapting on 24 maps it reaches 0.33 (FNO) and 0.29 (U-Net), and only for models trained with the swap
+term. Flux errors remain above 30\%. SPE10 shows the same pattern.
+
+\textbf{8. Classical solvers remain a strong baseline.} On the flow change outside the edit, the best surrogate scores 0.97,
+while two iterations of GMRES, preconditioned with the factorisation of the unedited problem, score 0.99. Exact reuse of
+the unedited solve pays off for repeated edits in the same region, and is much slower for one-off edits or when the edited
+region keeps moving.
+
+\begin{center}\includegraphics[width=0.98\textwidth]{../fig_redistribution.pdf}\\
+{\small Figure 2. (a) Swap score by channel shape. (b) Flow-change score against classical solvers. (c) Transfer to the Egg
+model. (d) Share of traced particles that never reach the outlet.}\end{center}
+
+\section{Conclusion}
+Pressure error alone does not certify a Darcy surrogate. A benchmark should also report flux and transport errors, state how
+effective permeability is read, and test on edited and unseen cases. Flux-aware training helps a lot in distribution, but
+unseen channel shapes and new reservoir models remain open problems.
+
+\section{Limitations}
+The study is two-dimensional, steady and single-phase. Results use three seeds and modest test sets (for example 12
+outlet-matched pairs for the tracer test). The particle losses are consistent with predicted fields not conserving flow, but
+we have not tested that cause directly. We make no speed claim for the surrogates against classical solvers.
+\end{document}
