@@ -18,6 +18,7 @@ and how good are the PDEBench Darcy labels themselves?
   interior section or dissipated energy gives below 0.6% (`src/score_readout_runs.py`, `results/drop/readout_seeds.json`).
   Earlier outlet-based keff results were a boundary artefact and are not used.
 - Final ERCOFTAC abstract: `abstract/srivastava_aryamann_main.pdf`; major results: `writeup/major_results/`.
+- The exact files submitted on 17 Dec 2026: `submitted/`.
 
 ## Flow redistribution study (`src/redistribution/`)
 
