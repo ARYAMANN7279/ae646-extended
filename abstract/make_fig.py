@@ -4,7 +4,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 here = pathlib.Path(__file__).resolve().parent
-res = here.parents[1] / "results/redistribution/verified"
+res = here.parent / "results/redistribution/verified"
 runs = {}
 for f in ["dual_spe10", "dual_spe10_abl_pressure", "dual_spe10_abl_stream"]:
     d = json.load(open(res / f"{f}.json"))

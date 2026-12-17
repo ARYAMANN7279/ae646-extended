@@ -17,12 +17,11 @@ and how good are the PDEBench Darcy labels themselves?
 - Effective permeability depends on the readout: for the same L2 predictions, the outlet column gives 9 to 13% error and an
   interior section or dissipated energy gives below 0.6% (`src/score_readout_runs.py`, `results/drop/readout_seeds.json`).
   Earlier outlet-based keff results were a boundary artefact and are not used.
-- Draft ERCOFTAC abstract: `abstract/`.
+- Final ERCOFTAC abstract: `abstract/srivastava_aryamann_main.pdf`; major results: `writeup/major_results/`.
 
 ## Flow redistribution study (`src/redistribution/`)
 
-Follow-up plan: `updates/project update-1.pdf`. Verified numbers are in `results/redistribution/verified/`; an earlier
-unverified draft of this study is in `old/redistribution_draft/` and should not be quoted.
+Follow-up plan: `updates/project update-1.pdf`. Verified numbers are in `results/redistribution/verified/`.
 
 **Plan status (15 Dec 2026)**
 

@@ -11,40 +11,39 @@
 \begin{minipage}{0.2\textwidth}\includegraphics[width=\textwidth]{ercoftac_logo.png}\end{minipage}\hfill
 \begin{minipage}{0.75\textwidth}\fontsize{8}{10}\selectfont\textbf{4th ERCOFTAC Workshop on Machine Learning for Fluid Dynamics, April 2027, Florence, Italy}\end{minipage}
 \begin{center}
-{\fontsize{14}{17}\selectfont\textbf{Accurate pressure, misplaced flow: what Darcy neural-operator scores miss}}\\[0.35cm]
+{\fontsize{14}{17}\selectfont\textbf{Accurate pressure, misplaced flow: on high-contrast rock, Darcy neural operators predict the wrong variable}}\\[0.35cm]
 \normalsize\textbf{Aryamann Srivastava$^{1}$, Varun Sathaye$^{1}$, Atishay Jain$^{1}$, Vedant S. Tiwari$^{1}$}\\
 {\fontsize{9}{10}\selectfont\textit{$^1$Indian Institute of Technology Kanpur, India}}
 \end{center}
 \noindent
-Neural operators for steady Darcy flow, $-\nabla\cdot(\kappa\nabla u)=f$, are ranked by the relative $L^2$ error of the
-pressure $u$~\cite{pdebench}. Applications use the flux $q=-\kappa\nabla u$ and the transport it drives. How well pressure
-accuracy carries over to these, and under which readout, is largely unmeasured.
+Neural operators for Darcy flow, $-\nabla\cdot(\kappa\nabla u)=0$, predict the pressure $u$ and are ranked by its
+error~\cite{pdebench}. Applications need the flux $q=-\kappa\nabla u$ and the transport it drives. We show that the choice of
+$u$ as the output is itself a major cause of failure, and one that the loss changes we tried do not remove.
 
-\textbf{Setup.} Following~\cite{flowguard}, we re-solve the PDEBench $128^2$ split with a self-converged finite-volume
-solver; the published labels deviate by 5.8\% on average. On a pressure-drop problem over the same maps, we compare face
-fluxes, particle-tracking breakthrough times and effective permeability $k_{\mathrm{eff}}$ for FNO~\cite{fno} and
-U-Net~\cite{unet} (three seeds).
+\textbf{Pressure accuracy hides flow errors.} On PDEBench maps re-solved with a self-converged finite-volume
+solver~\cite{flowguard}, FNO~\cite{fno} and U-Net~\cite{unet} models trained with the usual $L^2$ loss reach 0.17 to 0.26\%
+pressure error with over 10\% face-flux error. Over 48 models, pressure and flux errors rank only weakly alike
+(Kendall $\tau=0.26$). A permeability-weighted flux loss brings flux error to 1.7 to 2.9\%, but 8 to 16\% remains on maps
+from another generator.
 
-\textbf{Flux and transport.} With the $L^2$ loss, 0.17 to 0.26\% pressure error comes with over 10\% face-flux error and
-8 to 12\% error in late breakthrough $t_{95}$ (Fig.~\ref{fig:main}). Over 48 models, pressure and flux errors rank
-weakly alike (Kendall $\tau=0.26$); the best-pressure model is 19th on flux. An $H^1$ loss~\cite{sobolevfno} or a
-PDE-residual loss~\cite{pino} cuts flux error to 2.4 to 4.2\%. A permeability-weighted face-flux loss gives the lowest,
-1.7 to 2.9\%, with 1.7 to 2.4\% on $t_{95}$, ahead of the best of three $H^1$ weights. DeepONet~\cite{deeponet} stays
-above 40\% flux error with every loss.
+\textbf{On real rock, the output variable dominates.} On SPE10~\cite{spe10}, with about six orders of magnitude in $\kappa$,
+an FNO predicting $u$ has 1040\% median flux error on held-out layers, worse than assuming uniform flow (116\%). Weighting
+the flux loss ten times more (1030\%) or training on flux alone (940\%) does not rescue it. We keep the backbone, data and
+training budget and predict instead a stream function $\psi$, with $q=(\partial_y\psi,-\partial_x\psi)$, and the total flow.
+Fluxes then need no multiplication by $\kappa$ and are conservative by construction. Such outputs exist~\cite{boon,clawno}; we isolate their effect. The error falls to 75\%, and to 89\% even
+with no flux term in the loss. The best of nine pressure runs is worse than the worst of six stream-function runs by a factor
+of over eight (Fig.~\ref{fig:main}).
 
-\textbf{Readout.} The same $L^2$ predictions give 9 to 13\% $k_{\mathrm{eff}}$ error when the flow is read at the outlet,
-but about 0.6\% from an interior section or from dissipated energy (retrained, three seeds). Total flow is nearly right; its placement
-is not. 
+\textbf{Transport follows.} The share of traced particles that never reach the outlet falls from 91\% to 3.6\% on SPE10. On a
+channel shape unseen in training, where the two outputs have similar flux error (29\% and 34\%), it falls from 16\% to 0.3\%.
 
-\textbf{Shift.} On maps from another generator, face-flux error is 36--194\% with $L^2$, 16 to 22\% with $H^1$ and
-8 to 16\% with the face-flux loss. On SPE10~\cite{spe10}, predicting a stream function, not $u$, cuts median flux error from 1040\% to 75\%.
+The tests are two-dimensional, with three seeds and one split per dataset, and 75\% is far from solved: even given the true total flow,
+its error is 73\% against 86\% for uniform flow. We propose that Darcy benchmarks report flux and transport errors
+and treat the predicted variable as a design choice.
 
-Pressure error alone does not certify flow accuracy~\cite{betterscores}. We propose that Darcy benchmarks report flux and
-transport errors and state the $k_{\mathrm{eff}}$ readout; labels, data and code will be released.
-
-\vspace{-4pt}\begin{figure}[h]
-\centering\includegraphics[width=0.645\textwidth]{fig_drop.pdf}
-\vspace{-6pt}\caption{\small (a) Pressure vs face-flux error: test (filled), independent generator (hollow). (b) Test error by loss.}
+\begin{figure}[h]
+\centering\includegraphics[width=0.58\textwidth]{fig_variable.pdf}
+\vspace{-6pt}\caption{\small Same FNO backbone, maps and epochs; one marker per seed. Open: pressure output. Filled: stream-function output.}
 \label{fig:main}
 \end{figure}
 \vspace{-0.4cm}
