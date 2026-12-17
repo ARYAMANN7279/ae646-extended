@@ -2,50 +2,47 @@
 \usepackage{graphicx}
 \usepackage[a4paper, margin=1in]{geometry}
 \usepackage{fontspec}\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
-\usepackage{authblk}
 \usepackage{url,etoolbox}
 \AtBeginEnvironment{thebibliography}{\scriptsize}\let\OLDbib\thebibliography\renewcommand\thebibliography[1]{\OLDbib{#1}\setlength{\parskip}{0pt}\setlength{\itemsep}{0pt}}
-\makeatletter\renewcommand\section{\@startsection{section}{1}{0pt}{4pt}{2pt}{\normalsize\bfseries}}\makeatother
-\setlength{\parindent}{0pt}\setlength{\parskip}{1.5pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{3pt}
 \begin{document}
 \begin{minipage}{0.2\textwidth}\includegraphics[width=\textwidth]{ercoftac_logo.png}\end{minipage}\hfill
 \begin{minipage}{0.75\textwidth}\fontsize{8}{10}\selectfont\textbf{4th ERCOFTAC Workshop on Machine Learning for Fluid Dynamics, April 2027, Florence, Italy}\end{minipage}
 \begin{center}
-{\fontsize{14}{17}\selectfont\textbf{Accurate pressure, misplaced flow: on high-contrast rock, Darcy neural operators predict the wrong variable}}\\[0.35cm]
+{\fontsize{15}{18}\selectfont\textbf{Pressure or stream function? The output variable of neural-operator Darcy surrogates on high-contrast rock}}\\[0.3cm]
 \normalsize\textbf{Aryamann Srivastava$^{1}$, Varun Sathaye$^{1}$, Atishay Jain$^{1}$, Vedant S. Tiwari$^{1}$}\\
 {\fontsize{9}{10}\selectfont\textit{$^1$Indian Institute of Technology Kanpur, India}}
 \end{center}
-\noindent
-Neural operators for Darcy flow, $-\nabla\cdot(\kappa\nabla u)=0$, predict the pressure $u$ and are ranked by its
-error~\cite{pdebench}. Applications need the flux $q=-\kappa\nabla u$ and the transport it drives. We show that the choice of
-$u$ as the output is itself a major cause of failure, and one that the loss changes we tried do not remove.
 
-\textbf{Pressure accuracy hides flow errors.} On PDEBench maps re-solved with a self-converged finite-volume
-solver~\cite{flowguard}, FNO~\cite{fno} and U-Net~\cite{unet} models trained with the usual $L^2$ loss reach 0.17 to 0.26\%
-pressure error with over 10\% face-flux error. Over 48 models, pressure and flux errors rank only weakly alike
-(Kendall $\tau=0.26$). A permeability-weighted flux loss brings flux error to 1.7 to 2.9\%, but 8 to 16\% remains on maps
-from another generator.
+Neural operators for steady Darcy flow, $-\nabla\cdot(\kappa\nabla u)=0$, are usually trained to predict the pressure $u$
+and ranked by its relative $L^2$ error~\cite{pdebench}. Applications, however, need the flux $q=-\kappa\nabla u$. On PDEBench
+permeability maps re-solved with a finite-volume solver checked for grid convergence, Fourier neural operators
+(FNO)~\cite{fno} and U-Nets trained with the standard $L^2$ loss reach 0.17 to 0.26\% pressure error but over
+10\% face-flux error; over 48 models, pressure and flux rankings agree only weakly (Kendall $\tau=0.26$). A
+permeability-weighted flux loss lowers it to 1.7 to 2.9\%, but not below 8\% on maps from our re-implementation of the
+PDEBench generator.
 
-\textbf{On real rock, the output variable dominates.} On SPE10~\cite{spe10}, with about six orders of magnitude in $\kappa$,
-an FNO predicting $u$ has 1040\% median flux error on held-out layers, worse than assuming uniform flow (116\%). Weighting
-the flux loss ten times more (1030\%) or training on flux alone (940\%) does not rescue it. We keep the backbone, data and
-training budget and predict instead a stream function $\psi$, with $q=(\partial_y\psi,-\partial_x\psi)$, and the total flow.
-Fluxes then need no multiplication by $\kappa$ and are conservative by construction. Such outputs exist~\cite{boon,clawno}; we isolate their effect. The error falls to 75\%, and to 89\% even
-with no flux term in the loss. The best of nine pressure runs is worse than the worst of six stream-function runs by a factor
-of over eight (Fig.~\ref{fig:main}).
-
-\textbf{Transport follows.} The share of traced particles that never reach the outlet falls from 91\% to 3.6\% on SPE10. On a
-channel shape unseen in training, where the two outputs have similar flux error (29\% and 34\%), it falls from 16\% to 0.3\%.
-
-The tests are two-dimensional, with three seeds and one split per dataset, and 75\% is far from solved: even given the true total flow,
-its error is 73\% against 86\% for uniform flow. We propose that Darcy benchmarks report flux and transport errors
-and treat the predicted variable as a design choice.
+In this work, we ask whether the choice of $u$ as output is itself a source of error at high permeability contrast. A pressure surrogate multiplies a predicted gradient by $\kappa$, so on SPE10 rock~\cite{spe10}, where $\kappa$
+spans about six orders of magnitude, pressure errors are amplified where $\kappa$ is large. In two dimensions the flux can
+instead be written as $q=(\partial_y\psi,-\partial_x\psi)$ with a stream function $\psi$. We keep the backbone, data, seeds
+and epochs fixed and change the output: the pressure, or $\psi/Q$ together with $\log Q$, where $Q$ is the total flow. The
+second form is divergence-free by construction, as in~\cite{boon,clawno}. On held-out SPE10 layers (one layer split, three seeds), the FNO predicting pressure gives a median
+face-flux error of 1040\%, above the 116\% of uniform flow at the mean training flow rate, while the stream-function FNO
+gives 75\% (Figure~\ref{fig:main}). A tenfold flux weight in the loss (1030\%) or training on the flux alone (940\%) leave the
+pressure model above 900\%, and the stream-function model reaches 89\% with no flux term at all. With a U-Net backbone the gap is larger:
+3710\% for pressure against 55\% for the stream function. The fraction of
+traced particles that never reach the outlet falls from 91\% to 3.6\% (FNO). With the true total flow imposed, the stream-function error is
+73\% (FNO) and 38\% (U-Net), against 86\% for uniform flow, so the U-Net also recovers much of the flow pattern. The advantage is specific to high contrast: trained on
+straight and bent channels and tested on a bypass channel, the pressure output gives lower flux error (FNO 29\% against
+34\%, U-Net 18\% against 45\%), although the stream function still loses fewer particles. Darcy benchmarks should therefore report flux and transport errors and treat the output
+variable as a design choice.
 
 \begin{figure}[h]
-\centering\includegraphics[width=0.58\textwidth]{fig_variable.pdf}
-\vspace{-6pt}\caption{\small Same FNO backbone, maps and epochs; one marker per seed. Open: pressure output. Filled: stream-function output.}
+\centering\includegraphics[width=0.57\textwidth]{fig_variable.pdf}
+\vspace{-6pt}\caption{\small Median face-flux error on held-out SPE10 layers, one marker per seed. Open: pressure output; filled: stream
+function; dashed: uniform flow at the mean training flow rate.}
 \label{fig:main}
 \end{figure}
-\vspace{-0.4cm}
-\vspace{-6pt}\bibliographystyle{unsrt}\bibliography{refs}
+\vspace{-0.9cm}
+\renewcommand{\refname}{\normalsize References}\bibliographystyle{unsrt}\bibliography{refs}
 \end{document}
