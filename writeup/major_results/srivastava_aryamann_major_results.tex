@@ -79,13 +79,38 @@ region keeps moving.
 {\small Figure 2. (a) Swap score by channel shape. (b) Flow-change score against classical solvers. (c) Transfer to the Egg
 model. (d) Share of traced particles that never reach the outlet.}\end{center}
 
+\section{Why it fails on real rock: the predicted variable}
+A pressure model gets the flow by multiplying a predicted pressure gradient by the permeability. In SPE10 the permeability
+changes by about six orders of magnitude, so a tiny pressure error can become a huge flow error. In two dimensions we can
+predict a stream function instead. The flow is then a difference of the predicted values, and mass is conserved by
+construction. We compared the two with the same model, data and training.
+
+\begin{center}\begin{tabular}{lccc}
+\toprule
+& Uniform-flow guess & Pressure & Stream function\\
+\midrule
+SPE10, median face-flux error & 116\% & 1040\% & \textbf{75\%}\\
+SPE10, particles lost & 0\% & 91\% & 3.6\%\\
+Unseen bypass, median face-flux error & 86\% & \textbf{29\%} & 34\%\\
+Unseen bypass, particles lost & 0\% & 16\% & 0.3\%\\
+Unseen bypass, arrival-time error & 556\% & 315\% & \textbf{14\%}\\
+\bottomrule
+\end{tabular}\\[3pt]{\small Table 2. Pressure output against stream-function output, mean of three seeds.}\end{center}
+
+\textbf{9. A large part of the failure comes from predicting pressure.} On SPE10 the flux error falls from 1040\% to 75\%. This is
+not an effect of loss weighting: the pressure model stays at 1030\% with ten times more weight on flux and at 940\% when trained
+on flux alone, while the stream-function model reaches 89\% with no flux term at all. The problem is not solved. When both are
+given the true total flow, the stream function scores 73\% against 86\% for uniform flow, so the fine flow pattern improves only
+modestly.
+
 \section{Conclusion}
 Pressure error alone does not certify a Darcy surrogate. A benchmark should also report flux and transport errors, state how
-effective permeability is read, and test on edited and unseen cases. Flux-aware training helps a lot in distribution, but
-unseen channel shapes and new reservoir models remain open problems.
+effective permeability is read, and test on edited and unseen cases. Flux-aware training helps a lot in distribution, and on
+high-contrast rock the choice of predicted variable matters more than the loss. Accurate flow on new geology remains open.
 
 \section{Limitations}
 The study is two-dimensional, steady and single-phase. Results use three seeds and modest test sets (for example 12
 outlet-matched pairs for the tracer test). The particle losses are consistent with predicted fields not conserving flow, but
-we have not tested that cause directly. We make no speed claim for the surrogates against classical solvers.
+the stream-function result supports this as a major cause. That comparison uses one split per dataset,
+one architecture (FNO) and 24 maps for the transport scores. We make no speed claim for the surrogates against classical solvers.
 \end{document}
