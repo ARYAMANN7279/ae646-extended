@@ -41,7 +41,7 @@ def maps(data, smoke):
             for z in zs:
                 for y0 in (10, 80, 150):
                     w = np.maximum(kx[z, y0:y0 + 60, :], 1e-3)[np.ix_(idx, idx)]
-                    ks.append(w / w.max())
+                    ks.append((w / w.max()) ** ALPHA)   # ALPHA < 1 compresses the contrast
             d = core.build_spe10_pairs({"spe10": ks}, n)
             out[s] = np.concatenate([d["k_base"], d["k_edit"]]).astype(np.float64)
         return out
@@ -104,6 +104,7 @@ class StreamUNet(nn.Module):
 
 
 ARCH = "fno"
+ALPHA = 1.0
 
 
 def rl2(p, t):
@@ -200,12 +201,14 @@ if __name__ == "__main__":
     ap.add_argument("--epochs", type=int, default=100); ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2]); ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--arms", nargs="+", default=["stream", "pressure"], choices=list(LOSS)); ap.add_argument("--tag", default="")
     ap.add_argument("--arch", choices=["fno", "unet"], default="fno")
+    ap.add_argument("--alpha", type=float, default=1.0, help="SPE10 only: use (k/kmax)**alpha")
     a = ap.parse_args()
     ARCH = a.arch
+    ALPHA = a.alpha
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     t0 = time.time()
     D = {s: solve_all(k) for s, k in maps(a.data, a.smoke).items()}
-    out = {"data": a.data, "arch": a.arch, "epochs": a.epochs, "n_maps": {s: len(d["k"]) for s, d in D.items()},
+    out = {"data": a.data, "arch": a.arch, "alpha": a.alpha, "epochs": a.epochs, "n_maps": {s: len(d["k"]) for s, d in D.items()},
            "trivial": trivial(D["train"], D["test"]), "runs": {x: [] for x in a.arms}}
     print(json.dumps(out["trivial"], indent=1), flush=True)
     Path(a.out).mkdir(parents=True, exist_ok=True)

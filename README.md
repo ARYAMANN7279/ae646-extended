@@ -154,6 +154,9 @@ seeds; same-grid finite-volume targets; mean of 3 seeds)
 Loss ablations on raw SPE10 (median flux error): pressure with 10x flux weight 1030%, pressure with flux loss only 940%,
 stream function with no flux term 89%.
 
+Contrast sweep (`dual_spe10_alpha*.json`, FNO, k -> (k/kmax)^alpha, 3 seeds): median flux error pressure / stream function
+35% / 26% (alpha 0.25), 115% / 50% (0.5), 1040% / 75% (1).
+
 U-Net backbone (`dual_*_unet.json`, same maps and splits, 3 seeds): raw SPE10 median flux error 3710% (pressure) against
 55% (stream function), 38% with the true total flow imposed (uniform flow 86%); particles lost 95% against 1.8%. Unseen
 bypass channel: 18% (pressure) against 45% (stream function) flux error, particles lost 1.9% against 0.04%.

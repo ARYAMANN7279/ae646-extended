@@ -29,8 +29,8 @@ pressure error have 11 to 15\% flux error, and over 48 trained models the pressu
 (Kendall $\tau=0.26$).
 \item On high-contrast rock the choice of output matters more than the loss. On the SPE10 reservoir model, predicting a stream
 function instead of the pressure lowers the median flux error from 1040\% to 75\% for an FNO and from 3710\% to 55\% for a
-U-Net. Re-weighting the loss towards the flux leaves the pressure FNO above 900\%. On low-contrast maps the pressure output
-remains the better choice.
+U-Net. Re-weighting the loss towards the flux leaves the pressure FNO above 900\%, and the gap grows steadily with the
+permeability contrast of the same rock. On low-contrast channel maps the pressure output gives the lower flux error.
 \item In a secondary study of local edits to the permeability, models reproduce the internal effect of an edit only when
 trained to do so, transfer to a different reservoir model requires adaptation, and a classical iterative solver warm-started
 from the unedited solution remains more accurate than the best surrogate.
@@ -59,7 +59,8 @@ permeability. As an alternative output we use the stream function. In two dimens
 as $q=(\partial_y\psi,-\partial_x\psi)$. The network predicts $\psi/Q$ on the cell corners, with $\psi/Q=0$ and $1$ imposed
 on the two walls, together with $\log Q$ from a small extra output head, where $Q$ is the total flow rate. Face fluxes are
 differences of $\psi$ between neighbouring corners: they involve no multiplication by $\kappa$ and conserve mass exactly.
-Both outputs are compared with the same backbone, data, seeds and number of epochs.
+Both outputs are compared with the same backbone, data, seeds and number of epochs, and all models take
+$\log\kappa$ and the grid coordinates as input.
 
 \textbf{Losses.} Besides the $L^2$ pressure loss we test an $H^1$ (gradient) loss, a PDE-residual loss and a face-flux loss
 weighted by permeability. In the output comparison both models are trained with a field loss plus a flux loss; the
@@ -67,7 +68,7 @@ stream-function model has an additional loss on $\log Q$.
 
 \textbf{Metrics.} Relative $L^2$ error of the pressure; relative error of all face fluxes, reported as the median over test
 maps; the effective permeability (total flow per unit pressure drop); and particle tracking with Pollock's semi-analytical
-method, from which we take arrival (breakthrough) times and the share of particles that never reach the outlet. As a
+method (400 particles per map released at the inlet in proportion to the inlet flux), from which we take arrival (breakthrough) times and the share of particles that never reach the outlet. As a
 reference, a uniform flow field at the mean training flow rate is scored in the same way.
 
 \section{Results}
@@ -96,7 +97,7 @@ larger: 3710\% for pressure against 55\% for the stream function (48 to 62\% acr
 \midrule
 SPE10, median flux error, FNO & 116\% & 1040\% & \textbf{75\%}\\
 SPE10, median flux error, U-Net & 116\% & 3710\% & \textbf{55\%}\\
-SPE10, same with exact total flow imposed, FNO / U-Net & 86\% & & 73\% / 38\%\\
+SPE10, same after rescaling to the exact total flow, FNO / U-Net & 86\% & 1040\% / 1320\% & 73\% / 38\%\\
 SPE10, total flow wrong by a factor of, FNO & 9.8 & 4.8 & \textbf{1.4}\\
 SPE10, particles that never reach the outlet, FNO / U-Net & 0\% & 91\% / 95\% & 3.6\% / 1.8\%\\
 Unseen channel shape, median flux error, FNO / U-Net & 86\% & \textbf{29\% / 18\%} & 34\% / 45\%\\
@@ -108,11 +109,26 @@ unless stated. Channel models are trained on straight and bent channels and test
 
 The gap is not a matter of loss weighting. With ten times more weight on the flux term the pressure FNO stays at 1030\%, and
 trained on the flux loss alone it reaches 940\%. The stream-function FNO reaches 89\% with no flux term at all (Figure~2).
-With the exact total flow imposed, the stream-function error is 73\% for the FNO against 86\% for uniform flow, so for the FNO
-much of the gain comes from the total flow and from removing the very large errors of the pressure model; the U-Net reaches
-38\% and also recovers much of the flow pattern.
+The stream-function model has an explicit total-flow output and the pressure model does not, so we also rescale every
+prediction to the exact total flow. The pressure errors stay above 1000\% (1040\% FNO, 1320\% U-Net), so the gap is not a
+total-flow effect. After rescaling, the stream-function error is 73\% for the FNO against 86\% for uniform flow, so for the
+FNO much of its gain comes from a better total flow; the U-Net reaches 38\% and also recovers much of the flow pattern.
 
-The benefit is specific to high contrast. On the channel maps, where contrast is low, the pressure output gives the lower
+To separate contrast from geometry we repeat the FNO comparison on the same SPE10 windows with the permeability replaced by
+$(\kappa/\kappa_{\max})^{\alpha}$, which compresses the log-permeability range by the factor $\alpha$ (Table~2). The
+stream function is better at every contrast, and the gap grows from a factor of 1.3 at $\alpha=0.25$ to 14 at full contrast.
+
+\begin{center}\begin{tabular}{lcccc}
+\toprule
+$\alpha$ (share of the log-permeability range) & Uniform flow & Pressure & Stream function & Ratio\\
+\midrule
+0.25 & 54\% & 35\% & \textbf{26\%} & 1.3\\
+0.5 & 85\% & 115\% & \textbf{50\%} & 2.3\\
+1 (original SPE10) & 116\% & 1040\% & \textbf{75\%} & 14\\
+\bottomrule
+\end{tabular}\\[3pt]{\small Table 2. Median flux error of the FNO on SPE10 test layers against permeability contrast, mean of three seeds.}\end{center}
+
+The benefit therefore depends on contrast. On the channel maps, where contrast is low, the pressure output gives the lower
 flux error with both backbones. The stream function still loses almost no particles, and for the FNO its arrival-time error
 is 12 to 15\% on every seed, while the pressure FNO gives about 6\% on two seeds and 934\% on the third.
 
@@ -139,7 +155,7 @@ FNO, flux loss on single maps & 0.21 & 0.12 & 0.11 & 0.17\\
 U-Net, change loss and feature-insertion term & 0.88 & 0.35 & 0.27 & 0.60\\
 U-Net, change loss only & 0.10 & 0.05 & 0.06 & 0.17\\
 \bottomrule
-\end{tabular}\\[3pt]{\small Table 2. Feature-insertion score, mean of three seeds.}\end{center}
+\end{tabular}\\[3pt]{\small Table 3. Feature-insertion score, mean of three seeds.}\end{center}
 
 A high feature-insertion score appears only when that insertion is part of the training loss, so it is a trained property,
 not something the networks learn on their own; the predicted flux change itself is already accurate without it on seen
