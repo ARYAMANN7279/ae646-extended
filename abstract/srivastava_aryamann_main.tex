@@ -17,10 +17,10 @@
 Neural-operator surrogates for steady Darcy flow, $-\nabla\cdot(\kappa\nabla u)=0$, are trained in benchmarks such as
 PDEBench~\cite{pdebench} to map the permeability $\kappa$ to the pressure $u$ and are ranked by the relative $L^2$ error of
 $u$. Applications, however, depend on the Darcy flux $q=-\kappa\nabla u$. On the PDEBench permeability maps we impose a
-unit pressure drop across a square domain with no-flow top and bottom walls, compute references with a finite-volume solver
-on a $128\times128$ grid, and measure the relative error of the fluxes on all cell faces (median over test maps). Fourier
+unit pressure drop across a square domain with no-flow top and bottom walls, compute converged finite-volume references at
+$128\times128$ resolution, and measure the relative error of the fluxes on all cell faces (median over test maps). Fourier
 neural operators (FNO)~\cite{fno} and U-Nets trained with the usual $L^2$ loss reach 0.17 to 0.26\% pressure error but over
-10\% flux error; a permeability-weighted flux term in the loss is needed to bring it to 1.7 to 2.9\%.
+10\% flux error; a permeability-weighted flux term in the loss brings it to 1.7 to 2.9\%.
 
 In this work, we test whether, at the contrasts of real rock, predicting the pressure is itself the main source of
 flux error. Since a pressure surrogate multiplies a predicted gradient by $\kappa$, pressure errors are amplified
@@ -34,13 +34,13 @@ falls from 1040\% to 75\% for the FNO and from 3710\% to 55\% for the U-Net (thr
 against 116\% for a uniform flow field at the mean training flow rate. Training the pressure FNO with ten times more
 weight on the flux, or on flux alone, does not help (above 900\%). Rescaling every prediction to the exact total flow leaves the pressure
 errors above 1000\%, while the stream-function errors become 73\% (FNO) and 38\% (U-Net), against 86\% for uniform flow. Of
-400 particles per map traced through the predicted flux, the pressure output loses 91\% (FNO) and 95\% (U-Net) before the
-outlet, the stream function 3.6\% and 1.8\%. Compressing the SPE10 log-permeability range to a half and a
-quarter (FNO) gives 115\% against 50\% and 35\% against 26\%: the gap grows with contrast. On synthetic channel maps with tenfold contrast and a
+400 particles per map traced through the predicted flux, 91\% (FNO) and 95\% (U-Net) never reach the outlet with the
+pressure output, against 3.6\% and 1.8\% with the stream function. With the SPE10 log-permeability range compressed to a half, the
+FNO errors are 115\% (pressure) and 50\% (stream function), and to a quarter 35\% and 26\%: the gap grows with contrast. On synthetic channel maps with tenfold contrast and a
 channel shape unseen in training, the pressure output gives the lower flux error (FNO 29\% against 34\%, U-Net 18\%
 against 45\%). We therefore recommend reporting
 flux and transport errors for Darcy surrogates and treating the output variable as a design choice. The study is limited to
-2D and one layer split.
+2D and one train/test split of SPE10 layers.
 
 \vspace{-10pt}\begin{figure}[h]
 \centering\includegraphics[width=0.62\textwidth]{fig_variable.pdf}
@@ -48,6 +48,6 @@ flux and transport errors for Darcy surrogates and treating the output variable 
 function, dashed: uniform flow).}
 \label{fig:main}
 \end{figure}
-\vspace{-1.25cm}
+\vspace{-0.7cm}
 \renewcommand{\refname}{\small References}\bibliographystyle{unsrt}\bibliography{refs}
 \end{document}

@@ -67,8 +67,10 @@ weighted by permeability. In the output comparison both models are trained with 
 stream-function model has an additional loss on $\log Q$.
 
 \textbf{Metrics.} Relative $L^2$ error of the pressure; relative error of all face fluxes, reported as the median over test
-maps; the effective permeability (total flow per unit pressure drop); and particle tracking with Pollock's semi-analytical
-method (400 particles per map released at the inlet in proportion to the inlet flux), from which we take arrival (breakthrough) times and the share of particles that never reach the outlet. As a
+maps; the effective permeability (total flow per unit pressure drop); and particle tracking with the semi-analytical
+method of Pollock (Ground Water, 1988), with 400 particles per map released at the inlet in proportion to the inlet flux.
+From the tracks we take arrival (breakthrough) times, such as $t_{95}$, the time by which 95\% of the particles have
+arrived, and the share of particles that never reach the outlet. As a
 reference, a uniform flow field at the mean training flow rate is scored in the same way.
 
 \section{Results}
@@ -162,10 +164,11 @@ not something the networks learn on their own; the predicted flux change itself 
 shapes. The score weakens on unseen shapes, most on bent channels, and on bent and straight channels a control that inserts
 features from an unrelated map scores nearly as high. Particle tracking through these models loses no particles on seen
 shapes but 21\% on unseen bypass channels for the FNO trained with the insertion term, and 60\% or more for models trained on the pressure alone (these
-are pressure-output models trained for this study, separate from those of Table~1). On the Egg reservoir model, a second
+are pressure-output models trained for this study, separate from those of Table~1). On the Egg reservoir model (Jansen et al., Geoscience Data Journal, 2014), a second
 public benchmark, the insertion score is about 0.05 without adaptation and 0.33 (FNO) and 0.29 (U-Net) after fine-tuning on
 24 maps, with flux errors of 31 to 49\%. As a classical baseline, two iterations of GMRES preconditioned with the LU
-factorisation of the unedited problem reproduce the flux change with a score of 0.99, against 0.97 for the best surrogate.
+factorisation of the unedited problem reproduce the flux change outside the edit with a score of 0.99, against 0.97 for the best surrogate
+(Figure 3b; this score measures the predicted change directly, not the feature insertion of Table~3).
 
 \begin{center}\includegraphics[width=0.84\textwidth]{../fig_redistribution.pdf}\\
 {\small Figure 3. (a) Feature-insertion score by channel shape and training scheme. (b) Score for the flux change outside the
@@ -181,7 +184,7 @@ remains an open problem.
 
 The study is two-dimensional, steady and single-phase; in three dimensions the stream function would be replaced by a vector
 potential. Results use three seeds and one data split per data set, the output comparison covers two backbones, transport
-scores use 24 test maps, and the particle test of the edit study uses 12 map pairs. The pressure model has no separate
+scores use the first 24 test maps of each set, and the particle test of the edit study uses 12 map pairs. The pressure model has no separate
 total-flow output, adjacent SPE10 layers are correlated, and the uniform-flow reference is a weak baseline, so stronger
 pressure baselines should be tested. We make no claim on the speed of the surrogates relative to classical solvers.
 \end{document}
