@@ -14,7 +14,7 @@ rows = [("pressure", "FNO, pressure"), ("pressure_w5", "FNO, pressure, 10x flux 
         ("pressure_fluxonly", "FNO, pressure, flux loss only"), ("stream_noflux", "FNO, stream fn., no flux loss"),
         ("stream", "FNO, stream function"),
         ("pressure_unet", "U-Net, pressure"), ("stream_unet", "U-Net, stream function")]
-fig, ax = plt.subplots(figsize=(4.4, 1.85))
+fig, ax = plt.subplots(figsize=(4.4, 1.6))
 for i, (k, _) in enumerate(rows):
     v = [100 * r["flux_median"] for r in runs[k]]
     ax.scatter(v, [i] * len(v), s=22, zorder=3, edgecolors="black",
