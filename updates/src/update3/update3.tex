@@ -91,13 +91,14 @@ Particles that never reach the outlet & 0\% & 91\% & 3.6\%\\
 \multicolumn{4}{l}{\emph{Channels, unseen bypass shape}}\\
 Median flux error & 86\% & \textbf{29\%} & 34\%\\
 Particles that never reach the outlet & 0\% & 16\% & 0.3\%\\
-Error in median arrival time & 261\% or more & 315\% & \textbf{14\%}\\
+Error in median arrival time (range over seeds) & 261\% or more & 6 to 934\% & 12 to 15\%\\
 \bottomrule
 \end{tabular}\\[3pt]{\small Table 3. Mean of three seeds. The uniform-flow guess uses no learning of the map.}\end{center}
 
 On raw SPE10, changing the predicted quantity reduces the flux error by about 14 times and takes the model from worse than a
 uniform-flow guess to better than it, with very little spread across seeds (74 to 76\%). On the unseen channel shape the flux
-error is slightly worse, but particle transport is fixed: arrival-time error falls to 12 to 15\% across seeds.
+error is slightly worse, but almost no particles are lost. The arrival-time error is 12 to 15\% on every seed, while for the
+pressure model it is about 6\% on two seeds and over 900\% on the third.
 
 This does not solve SPE10. A 75\% flux error is still large, and most of the gain over the uniform guess is in getting the total
 flow and in avoiding large failures, with the detailed flow pattern improving more modestly. But it indicates that a large part of the failure comes from the choice of predicted quantity.

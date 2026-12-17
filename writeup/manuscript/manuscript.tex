@@ -50,7 +50,7 @@ and 1.7 to 2.4\% on $t_{95}$. DeepONet stays above 40\% flux error with every lo
 by training loss.}\label{fig:drop}\end{figure}
 
 The readout of $k_{\mathrm{eff}}$ matters as well: the same $L^2$ predictions give 9 to 13\% error from the outlet flux and
-below 0.6\% from an interior section or from dissipated energy. Total flow is nearly right, while its placement is not. On maps
+about 0.6\% from an interior section or from dissipated energy. Total flow is nearly right, while its placement is not. On maps
 from another generator, face-flux error is 36 to 194\% with $L^2$, 16 to 22\% with $H^1$ and 8 to 16\% with the face-flux loss.
 
 \section{Flow redistribution under local edits}
@@ -134,7 +134,8 @@ involve no multiplication by $\kappa$ and are discretely conservative by constru
 We compare the two outputs with the same FNO backbone, maps, splits, seeds and epochs, against same-grid finite-volume
 solutions (Table~\ref{tab:dual}). On raw SPE10 the median flux error falls from 1040\% to 75\% (74 to 76\% across seeds), below
 the 116\% of a uniform-flow guess. On the unseen bypass shape the flux error is slightly worse, but particle loss falls from
-16\% to 0.3\% and the error in median arrival time from 315\% to 14\%.
+16\% to 0.3\%. The arrival-time error is 12 to 15\% for every stream-function seed, while the pressure model gives about 6\% on
+two seeds and 934\% on the third.
 
 \begin{table}[h]\centering
 \begin{tabular}{lcccc}\toprule
@@ -145,10 +146,10 @@ Pressure & 1040\% & 4.8 & 91\% & not measurable\\
 Stream function & \textbf{75\%} & \textbf{1.4} & 3.6\% & \textbf{56\%}\\\midrule
 \multicolumn{5}{l}{\emph{Channels, unseen bypass shape}}\\
 Uniform-flow guess & 86\% & 1.42 & 0\% & 556\%\\
-Pressure & \textbf{29\%} & 1.20 & 16\% & 315\%\\
-Stream function & 34\% & 1.19 & 0.3\% & \textbf{14\%}\\\bottomrule
+Pressure & \textbf{29\%} & 1.20 & 16\% & 6 to 934\%\\
+Stream function & 34\% & 1.19 & 0.3\% & 12 to 15\%\\\bottomrule
 \end{tabular}
-\caption{Pressure against stream-function output, mean of three seeds. Transport is evaluated on 24 test maps.}\label{tab:dual}
+\caption{Pressure against stream-function output, mean of three seeds (arrival time on the bypass shape: range over seeds). Transport is evaluated on 24 test maps.}\label{tab:dual}
 \end{table}
 
 The result is not explained by loss weighting. On SPE10, weighting the flux term ten times more leaves the pressure model at

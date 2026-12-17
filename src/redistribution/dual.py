@@ -80,6 +80,32 @@ class StreamFNO(nn.Module):
         return y + 4 * y * (1 - y) * g, self.q(z.mean((1, 2))).squeeze(-1)
 
 
+class StreamUNet(nn.Module):
+    """U-Net on cells; output averaged to nodes, walls imposed as in StreamFNO."""
+    def __init__(self):
+        super().__init__()
+        self.f = core.UNet2d()
+        c = self.f.mid[0].out_channels
+        self.q = nn.Sequential(nn.Linear(c, 128), nn.GELU(), nn.Linear(128, 1))
+
+    def forward(self, k):
+        m = self.f
+        z = core.make_input(k).permute(0, 3, 1, 2)
+        skips = []
+        for enc in m.enc:
+            z = enc(z); skips.append(z); z = F.max_pool2d(z, 2)
+        z = m.mid(z)
+        qz = self.q(z.mean((2, 3))).squeeze(-1)
+        for up, dec in zip(m.up, m.dec):
+            z = dec(torch.cat([up(z), skips.pop()], dim=1))
+        g = F.avg_pool2d(F.pad(m.out(z), (1, 1, 1, 1), mode="replicate"), 2, stride=1)[:, 0]
+        y = torch.linspace(0, 1, g.shape[1], device=g.device)[None, :, None]
+        return y + 4 * y * (1 - y) * g, qz
+
+
+ARCH = "fno"
+
+
 def rl2(p, t):
     return ((p - t).flatten(1).norm(dim=1) / t.flatten(1).norm(dim=1).clamp_min(1e-30)).mean()
 
@@ -95,7 +121,7 @@ LOSS = {"pressure": (1.0, 0.5), "pressure_w5": (1.0, 5.0), "pressure_fluxonly": 
 def train(arm, seed, tr, va, dev, epochs):
     kind, (wf, wq) = arm.split("_")[0], LOSS[arm]
     torch.manual_seed(seed); np.random.seed(seed)
-    m = (core.FNO2d() if kind == "pressure" else StreamFNO()).to(dev)
+    m = ({"fno": core.FNO2d, "unet": core.UNet2d}[ARCH]() if kind == "pressure" else {"fno": StreamFNO, "unet": StreamUNet}[ARCH]()).to(dev)
     T = lambda d, key: torch.from_numpy(d[key]).float().to(dev)
     k, u, phi = T(tr, "k"), T(tr, "u"), T(tr, "phi")
     lq = torch.from_numpy(np.log(tr["Q"])).float().to(dev)
@@ -107,7 +133,7 @@ def train(arm, seed, tr, va, dev, epochs):
         m.train()
         for idx in torch.randperm(len(k)).split(8):
             if kind == "pressure":
-                p = core.forward_swap(m, "fno", core.make_input(k[idx]))
+                p = core.forward_swap(m, ARCH, core.make_input(k[idx]))
                 loss = wf * rl2(p, u[idx]) + wq * core.flux_rel(p, u[idx], k[idx]).mean()
             else:
                 p, z = m(k[idx])
@@ -147,7 +173,7 @@ def score(kind, m, d, dev, mu, sd, tracer=True):
     for i in range(0, len(d["k"]), 8):
         k = torch.from_numpy(d["k"][i:i + 8]).float().to(dev)
         if kind == "pressure":
-            p = core.forward_swap(m, "fno", core.make_input(k)).double().cpu().numpy()
+            p = core.forward_swap(m, ARCH, core.make_input(k)).double().cpu().numpy()
             a, b = core.np_faces(p, d["k"][i:i + 8]); q = a[:, :, -1].sum(1)
         else:
             p, z = m(k)
@@ -173,11 +199,13 @@ if __name__ == "__main__":
     ap.add_argument("--data", choices=["spe10", "bypass"], required=True); ap.add_argument("--out", required=True)
     ap.add_argument("--epochs", type=int, default=100); ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2]); ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--arms", nargs="+", default=["stream", "pressure"], choices=list(LOSS)); ap.add_argument("--tag", default="")
+    ap.add_argument("--arch", choices=["fno", "unet"], default="fno")
     a = ap.parse_args()
+    ARCH = a.arch
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     t0 = time.time()
     D = {s: solve_all(k) for s, k in maps(a.data, a.smoke).items()}
-    out = {"data": a.data, "epochs": a.epochs, "n_maps": {s: len(d["k"]) for s, d in D.items()},
+    out = {"data": a.data, "arch": a.arch, "epochs": a.epochs, "n_maps": {s: len(d["k"]) for s, d in D.items()},
            "trivial": trivial(D["train"], D["test"]), "runs": {x: [] for x in a.arms}}
     print(json.dumps(out["trivial"], indent=1), flush=True)
     Path(a.out).mkdir(parents=True, exist_ok=True)

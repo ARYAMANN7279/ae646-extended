@@ -150,7 +150,7 @@ seeds; same-grid finite-volume targets; mean of 3 seeds)
 | Raw SPE10, particles lost | 0% | 91% | 3.6% |
 | Unseen bypass, median flux error | 86% | 29% | 34% |
 | Unseen bypass, particles lost | 0% | 16% | 0.3% |
-| Unseen bypass, median arrival-time error | 261 to 556% | 315% | 14% |
+| Unseen bypass, median arrival-time error (range over seeds) | 261 to 556% | 6 to 934% | 12 to 15% |
 
 Loss ablations on raw SPE10 (median flux error): pressure with 10x flux weight 1030%, pressure with flux loss only 940%,
 stream function with no flux term 89%.
