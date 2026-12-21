@@ -27,7 +27,7 @@ where multiplying a pressure gradient by $\kappa$ amplifies errors.
 \textbf{Novelty.} With identical networks, data and training budget, we compare predicting the pressure with predicting a
 stream function $\psi$, and we vary the permeability contrast of the same rock.
 
-\textbf{Methodology.} FNO and U-Net models (three seeds) are trained on $128\times128$ SPE10~\cite{spe10} windows against converged
+\textbf{Methodology.} FNO and U-Net models (three seeds; six runs for the U-Net pressure output) are trained on $128\times128$ SPE10~\cite{spe10} windows against converged
 finite-volume solutions; we score median flux error, and trace 400 particles on 24 test maps.
 
 \textbf{Main result.} Predicting $\psi$ instead of $u$ lowers the median flux error from 1040\% to 75\% (FNO) and from

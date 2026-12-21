@@ -12,9 +12,9 @@ and how good are the PDEBench Darcy labels themselves?
 - PDEBench 2D Darcy labels differ by 4.9% from the converged solution of the stated problem at native 128x128,
   while our solver self-converges to 0.06% (`kaggle/kaggle_s10.py`, `results/flux/pdebench_label_check_128.json`).
 - Pressure-drop study (`src/drop.py`, `results/drop/`): with the L2 loss, 0.2% pressure error comes with over 10% face-flux error
-  and 8 to 12% error in late breakthrough time. H1 and PDE-residual losses give 2.4 to 4.2% flux error, the face-flux loss 1.7 to 2.9%.
+  and 8 to 13% error in late breakthrough time. H1 and PDE-residual losses give 2.4 to 4.2% flux error, the face-flux loss 1.7 to 2.9%.
   Pressure and flux errors rank models only weakly alike (`src/rank_study2.py`, Kendall tau 0.26 over 48 models).
-- Effective permeability depends on the readout: for the same L2 predictions, the outlet column gives 9 to 13% error and an
+- Effective permeability depends on the readout: for the same L2 predictions, the outlet column gives 8 to 14% error and an
   interior section or dissipated energy gives below 0.6% (`src/score_readout_runs.py`, `results/drop/readout_seeds.json`).
   Earlier outlet-based keff results were a boundary artefact and are not used.
 - Final ERCOFTAC abstract: `abstract/srivastava_aryamann_main.pdf`; major results: `writeup/major_results/`.
@@ -150,7 +150,7 @@ seeds; same-grid finite-volume targets; mean of 3 seeds)
 | Raw SPE10, particles lost | 0% | 91% | 3.6% |
 | Unseen bypass, median flux error | 86% | 29% | 34% |
 | Unseen bypass, particles lost | 0% | 16% | 0.3% |
-| Unseen bypass, median arrival-time error (range over seeds) | 261 to 556% | 6 to 934% | 12 to 15% |
+| Unseen bypass, median arrival-time error (range over seeds) | 261 to 556% | 6 to 933% | 12 to 15% |
 
 Loss ablations on raw SPE10 (median flux error): pressure with 10x flux weight 1030%, pressure with flux loss only 940%,
 stream function with no flux term 89%.

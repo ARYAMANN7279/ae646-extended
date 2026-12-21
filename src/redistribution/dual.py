@@ -47,6 +47,16 @@ def maps(data, smoke):
             d = core.build_spe10_pairs({"spe10": ks}, n)
             out[s] = np.concatenate([d["k_base"], d["k_edit"]]).astype(np.float64)
         return out
+    if data == "egg":   # second reservoir model: Egg windows split by realisation (44 / 8 / 12)
+        k = np.load(Path(__file__).resolve().parents[2] / "data/egg/egg_crops.npz")["k"].astype(np.float64)
+        parts = {"train": k[:44], "val": k[44:52], "test": k[52:]}
+        if smoke:
+            parts = {s: v[:2] for s, v in parts.items()}
+        out = {}
+        for s, ks in parts.items():
+            d = core.build_spe10_pairs({"egg": [np.maximum(w / w.max(), 1e-3) ** ALPHA for w in ks]}, n)
+            out[s] = np.concatenate([d["k_base"], d["k_edit"]]).astype(np.float64)
+        return out
     spec = {"train": (60, 1001, ("straight", "bent")), "val": (15, 1002, ("straight", "bent")), "test": (12, 2026, ("bypass",))}
     out = {}
     for s, (m, seed, fam) in spec.items():
@@ -205,11 +215,12 @@ def trivial(tr, d):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", choices=["spe10", "bypass"], required=True); ap.add_argument("--out", required=True)
+    ap.add_argument("--data", choices=["spe10", "bypass", "egg"], required=True); ap.add_argument("--out", required=True)
     ap.add_argument("--epochs", type=int, default=100); ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2]); ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--arms", nargs="+", default=["stream", "pressure"], choices=list(LOSS)); ap.add_argument("--tag", default="")
     ap.add_argument("--arch", choices=["fno", "unet"], default="fno")
     ap.add_argument("--split", type=int, default=0)
+    ap.add_argument("--transfer_egg", action="store_true", help="also score each model on the Egg test maps")
     ap.add_argument("--alpha", type=float, default=1.0, help="SPE10 only: use (k/kmax)**alpha")
     a = ap.parse_args()
     ARCH = a.arch
@@ -220,6 +231,9 @@ if __name__ == "__main__":
     D = {s: solve_all(k) for s, k in maps(a.data, a.smoke).items()}
     out = {"data": a.data, "arch": a.arch, "alpha": a.alpha, "split": a.split, "epochs": a.epochs, "n_maps": {s: len(d["k"]) for s, d in D.items()},
            "trivial": trivial(D["train"], D["test"]), "runs": {x: [] for x in a.arms}}
+    if a.transfer_egg:
+        D["egg"] = solve_all(maps("egg", a.smoke)["test"])
+        out["trivial_egg"] = trivial(D["train"], D["egg"])
     print(json.dumps(out["trivial"], indent=1), flush=True)
     Path(a.out).mkdir(parents=True, exist_ok=True)
     for sd_ in a.seeds:
@@ -228,6 +242,8 @@ if __name__ == "__main__":
             t1 = time.time()
             m, mu, s_ = train(arm, sd_, D["train"], D["val"], dev, a.epochs)
             r = {"seed": sd_, **score(kind, m, D["test"], dev, mu, s_), "sec": round(time.time() - t1, 1)}
+            if a.transfer_egg:
+                r["egg"] = score(kind, m, D["egg"], dev, mu, s_)
             out["runs"][arm].append(r); print(arm, r, flush=True)
             out["elapsed_sec"] = round(time.time() - t0, 1)
             (Path(a.out) / f"dual_{a.data}{a.tag}.json").write_text(json.dumps(out, indent=1))

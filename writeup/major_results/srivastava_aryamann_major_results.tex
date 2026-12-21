@@ -76,11 +76,11 @@ reference, a uniform flow field at the mean training flow rate is scored in the 
 
 \section{Results}
 \subsection{Pressure accuracy against flux accuracy (PDEBench maps)}
-With the $L^2$ loss, 0.17 to 0.26\% pressure error comes with 11 to 15\% flux error and 8 to 12\% error in late
+With the $L^2$ loss, 0.17 to 0.26\% pressure error comes with 11 to 15\% flux error and 8 to 13\% error in late
 breakthrough time. The model that is best on pressure is 19th of 48 on flux. An $H^1$ or PDE-residual loss lowers the flux
 error to 2.4 to 4.2\%, and the permeability-weighted flux loss to 1.7 to 2.9\%, with 1.7 to 2.4\% error in late
 breakthrough time. DeepONet stays above 40\% flux error with every loss. How the effective permeability is read also
-matters: from the same $L^2$ predictions it has 9 to 13\% error when computed from the flux through the outlet face, but
+matters: from the same $L^2$ predictions it has 8 to 14\% error when computed from the flux through the outlet face, but
 0.2 to 0.7\% when computed from an interior cross-section or from the dissipated energy. The total flow is therefore nearly
 right while its distribution over the domain is not. On the maps from our own generator the flux error is 36 to 194\% with
 $L^2$, 16 to 22\% with $H^1$ and 8 to 16\% with the flux loss.
@@ -100,20 +100,20 @@ larger: 3190\% for pressure against 55\% for the stream function (48 to 62\% acr
 \midrule
 SPE10, median flux error, FNO & 116\% & 1040\% & \textbf{75\%}\\
 SPE10, median flux error, U-Net & 116\% & 3190\% & \textbf{55\%}\\
-SPE10, same after rescaling to the exact total flow, FNO / U-Net & 86\% & 1040\% / 1320\% & 73\% / 38\%\\
+SPE10, same after rescaling to the exact total flow, FNO / U-Net & 86\% & 1040\% / 1210\% & 73\% / 38\%\\
 SPE10, total flow wrong by a factor of, FNO & 9.8 & 4.8 & \textbf{1.4}\\
 SPE10, particles that never reach the outlet, FNO / U-Net & 0\% & 91\% / 97\% & 3.6\% / 1.8\%\\
 Unseen channel shape, median flux error, FNO / U-Net & 86\% & \textbf{29\% / 18\%} & 34\% / 45\%\\
 Unseen channel shape, particles lost, FNO / U-Net & 0\% & 16\% / 1.9\% & 0.3\% / 0.04\%\\
-Unseen channel shape, arrival-time error (range over seeds), FNO & 556\% & 6 to 934\% & 12 to 15\%\\
+Unseen channel shape, arrival-time error (range over seeds), FNO & 556\% & 6 to 933\% & 12 to 15\%\\
 \bottomrule
 \end{tabular}\\[3pt]{\small Table 1. Pressure output against stream-function output with the same backbone, mean of three seeds
-unless stated. Particle statistics use 400 particles on each of the first 24 test maps. Channel models are trained on straight and bent channels and tested on bypass channels.}\end{center}
+unless stated (six runs for the U-Net pressure output on SPE10). Particle statistics use 400 particles on each of the first 24 test maps. Channel models are trained on straight and bent channels and tested on bypass channels.}\end{center}
 
 The pressure models are also inaccurate in pressure on this rock: the median relative $L^2$ error of the predicted pressure is 43 to 50\% for the FNO and 41 to 58\% for the U-Net. Because the flux is the pressure gradient multiplied by a permeability that spans five or more decades, errors of this size in the pressure can produce flux errors of the order reported here. The gap is not a matter of loss weighting. With ten times more weight on the flux term the pressure FNO stays at 1030\%, and
-trained on the flux loss alone it reaches 940\%. The stream-function FNO reaches 89\% with no flux term at all (Figure~2).
+trained on the flux loss alone it reaches 940\%. The stream-function FNO reaches 89\% with no flux term at all.
 The stream-function model has an explicit total-flow output and the pressure model does not, so we also rescale every
-prediction to the exact total flow. The pressure errors stay above 1000\% (1040\% FNO, 1320\% U-Net), so the gap is not a
+prediction to the exact total flow. The mean pressure errors stay above 1000\% (1040\% FNO, 1210\% U-Net; single runs 220 to 2160\%), so the gap is not a
 total-flow effect. After rescaling, the stream-function error is 73\% for the FNO against 86\% for uniform flow, so for the
 FNO much of its gain comes from a better total flow; the U-Net reaches 38\% and also recovers much of the flow pattern.
 
@@ -151,7 +151,7 @@ over that baseline varies with the split, whereas the gap to the pressure output
 
 The benefit therefore depends on contrast. On the channel maps, where contrast is low, the pressure output gives the lower
 flux error with both backbones. The stream function still loses almost no particles, and for the FNO its arrival-time error
-is 12 to 15\% on every seed, while the pressure FNO gives about 6\% on two seeds and 934\% on the third.
+is 12 to 15\% on every seed, while the pressure FNO gives about 6\% on two seeds and 933\% on the third.
 
 \begin{center}\includegraphics[width=0.66\textwidth]{fig_variable.pdf}\\
 {\small Figure 2. Median flux error on SPE10 test layers, one marker per training run (six for the U-Net pressure output). Open: pressure output. Filled: stream
@@ -181,8 +181,8 @@ U-Net, change loss only & 0.10 & 0.05 & 0.06 & 0.17\\
 A high feature-insertion score appears only when that insertion is part of the training loss, so it is a trained property,
 not something the networks learn on their own; the predicted flux change itself is already accurate without it on seen
 shapes. The score weakens on unseen shapes, most on bent channels, and on bent and straight channels a control that inserts
-features from an unrelated map scores nearly as high. Particle tracking through these models loses no particles on seen
-shapes but 21\% on unseen bypass channels for the FNO trained with the insertion term, and 60\% or more for models trained on the pressure alone (these
+features from an unrelated map scores nearly as high. Particle tracking through these models loses under 2\% of particles on seen
+shapes for models trained on the change (up to 18\% for U-Nets trained on the pressure alone), but 21\% on unseen bypass channels for the FNO trained with the insertion term, and 60\% or more for models trained on the pressure alone (these
 are pressure-output models trained for this study, separate from those of Table~1). On the Egg reservoir model (Jansen et al., Geoscience Data Journal, 2014), a second
 public benchmark, the insertion score is about 0.05 without adaptation and 0.33 (FNO) and 0.29 (U-Net) after fine-tuning on
 24 maps, with flux errors of 31 to 49\%. As a classical baseline, two iterations of GMRES preconditioned with the LU
@@ -202,8 +202,8 @@ stream-function output removes most of the very large flux errors of pressure-ou
 remains an open problem.
 
 The study is two-dimensional, steady and single-phase; in three dimensions the stream function would be replaced by a vector
-potential. Results use three seeds; the output comparison on SPE10 uses three layer splits, the other data sets use one split each; it covers two backbones, transport
-scores use the first 24 test maps of each set, and the particle test of the edit study uses 12 map pairs. The pressure model has no separate
+potential. All results use three seeds. The SPE10 output comparison covers two backbones and three layer splits, the other data sets use
+one split each, transport scores use the first 24 test maps of each set, and the particle test of the edit study uses 12 map pairs. The pressure model has no separate
 total-flow output, adjacent SPE10 layers are correlated, and the uniform-flow reference is a weak baseline, so stronger
 pressure baselines should be tested. We make no claim on the speed of the surrogates relative to classical solvers.
 \end{document}

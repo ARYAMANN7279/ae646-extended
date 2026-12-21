@@ -1,4 +1,4 @@
-"""Figure for the alternative abstract: median flux error on raw SPE10, every seed."""
+"""Figure 2 of the major results: median flux error on SPE10, every training run."""
 import json, pathlib
 import matplotlib
 matplotlib.use("Agg")
