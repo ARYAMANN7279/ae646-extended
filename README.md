@@ -171,3 +171,6 @@ bypass channel: 18% (pressure) against 45% (stream function) flux error, particl
 - `solvers.py`, `stage3_train.py`, `models.py`, `stage4_models.py`, `preprocess.py`, `data_cache.py`, `download_data.py`: shared pieces.
 
 `data/` is git-ignored and regenerable.
+
+## Full paper (first draft, 21 Dec 2026)
+`paper/` holds the Flow, Turbulence and Combustion (Springer Nature `sn-jnl`) draft built from the major results; `paper_ftac_overleaf.zip` is the same project ready to upload to Overleaf. The LLM-use acknowledgement is a placeholder for the authors to confirm.
