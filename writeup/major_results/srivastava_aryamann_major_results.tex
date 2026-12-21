@@ -28,7 +28,7 @@ high-contrast rock. The main findings are:
 pressure error have 11 to 15\% flux error, and over 48 trained models the pressure and flux rankings agree only weakly
 (Kendall $\tau=0.26$).
 \item On high-contrast rock the choice of output matters more than the loss. On the SPE10 reservoir model, predicting a stream
-function instead of the pressure lowers the median flux error from 1040\% to 75\% for an FNO and from 3710\% to 55\% for a
+function instead of the pressure lowers the median flux error from 1040\% to 75\% for an FNO and from 3190\% to 55\% for a
 U-Net. Re-weighting the loss towards the flux leaves the pressure FNO above 900\%, and the gap grows steadily with the
 permeability contrast of the same rock. On low-contrast channel maps the pressure output gives the lower flux error.
 \item In a secondary study of local edits to the permeability, models reproduce the internal effect of an edit only when
@@ -91,17 +91,17 @@ $L^2$, 16 to 22\% with $H^1$ and 8 to 16\% with the flux loss.
 Table~1 compares the two outputs. On SPE10 test layers the pressure FNO is worse than the uniform-flow reference, and nine
 out of ten of its traced particles never reach the outlet. The stream-function FNO lowers the median flux error by a factor
 of about 14, with little spread across seeds (74 to 76\%, against 817 to 1427\% for the pressure FNO), and loses 3.6\% of particles. With a U-Net backbone the gap is
-larger: 3710\% for pressure against 55\% for the stream function (48 to 62\% across seeds).
+larger: 3190\% for pressure against 55\% for the stream function (48 to 62\% across seeds). The pressure U-Net varies strongly between trainings: six runs (the three seeds, trained twice) range from 1170 to 4470\%, and the mean is quoted.
 
 \begin{center}\begin{tabular}{lccc}
 \toprule
 & Uniform flow & Pressure & Stream function\\
 \midrule
 SPE10, median flux error, FNO & 116\% & 1040\% & \textbf{75\%}\\
-SPE10, median flux error, U-Net & 116\% & 3710\% & \textbf{55\%}\\
+SPE10, median flux error, U-Net & 116\% & 3190\% & \textbf{55\%}\\
 SPE10, same after rescaling to the exact total flow, FNO / U-Net & 86\% & 1040\% / 1320\% & 73\% / 38\%\\
 SPE10, total flow wrong by a factor of, FNO & 9.8 & 4.8 & \textbf{1.4}\\
-SPE10, particles that never reach the outlet, FNO / U-Net & 0\% & 91\% / 95\% & 3.6\% / 1.8\%\\
+SPE10, particles that never reach the outlet, FNO / U-Net & 0\% & 91\% / 97\% & 3.6\% / 1.8\%\\
 Unseen channel shape, median flux error, FNO / U-Net & 86\% & \textbf{29\% / 18\%} & 34\% / 45\%\\
 Unseen channel shape, particles lost, FNO / U-Net & 0\% & 16\% / 1.9\% & 0.3\% / 0.04\%\\
 Unseen channel shape, arrival-time error (range over seeds), FNO & 556\% & 6 to 934\% & 12 to 15\%\\
@@ -109,7 +109,7 @@ Unseen channel shape, arrival-time error (range over seeds), FNO & 556\% & 6 to 
 \end{tabular}\\[3pt]{\small Table 1. Pressure output against stream-function output with the same backbone, mean of three seeds
 unless stated. Particle statistics use 400 particles on each of the first 24 test maps. Channel models are trained on straight and bent channels and tested on bypass channels.}\end{center}
 
-The gap is not a matter of loss weighting. With ten times more weight on the flux term the pressure FNO stays at 1030\%, and
+The pressure models are also inaccurate in pressure on this rock: the median relative $L^2$ error of the predicted pressure is 43 to 50\% for the FNO and 41 to 58\% for the U-Net. Because the flux is the pressure gradient multiplied by a permeability that spans five or more decades, errors of this size in the pressure can produce flux errors of the order reported here. The gap is not a matter of loss weighting. With ten times more weight on the flux term the pressure FNO stays at 1030\%, and
 trained on the flux loss alone it reaches 940\%. The stream-function FNO reaches 89\% with no flux term at all (Figure~2).
 The stream-function model has an explicit total-flow output and the pressure model does not, so we also rescale every
 prediction to the exact total flow. The pressure errors stay above 1000\% (1040\% FNO, 1320\% U-Net), so the gap is not a
@@ -135,7 +135,7 @@ flux error with both backbones. The stream function still loses almost no partic
 is 12 to 15\% on every seed, while the pressure FNO gives about 6\% on two seeds and 934\% on the third.
 
 \begin{center}\includegraphics[width=0.66\textwidth]{fig_variable.pdf}\\
-{\small Figure 2. Median flux error on SPE10 test layers, one marker per seed. Open: pressure output. Filled: stream
+{\small Figure 2. Median flux error on SPE10 test layers, one marker per training run (six for the U-Net pressure output). Open: pressure output. Filled: stream
 function. Dashed: uniform flow at the mean training flow rate.}\end{center}
 
 \subsection{Secondary study: local edits of the permeability}

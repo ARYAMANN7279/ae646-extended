@@ -31,7 +31,7 @@ stream function $\psi$, and we vary the permeability contrast of the same rock.
 finite-volume solutions; we score median flux error, and trace 400 particles on 24 test maps.
 
 \textbf{Main result.} Predicting $\psi$ instead of $u$ lowers the median flux error from 1040\% to 75\% (FNO) and from
-3710\% to 55\% (U-Net), against 86\% for a uniform field with the exact total flow (Fig.~\ref{fig:main}a). The gain grows with contrast, from 1.3 to 14 times
+3190\% to 55\% (U-Net), against 86\% for a uniform field with the exact total flow (Fig.~\ref{fig:main}a). The gain grows with contrast, from 1.3 to 14 times
 (Fig.~\ref{fig:main}b), and the share of particles that never reach the outlet falls from over 90\% to under 4\%
 (Fig.~\ref{fig:main}c). On tenfold-contrast channels the pressure output is better.
 
@@ -40,7 +40,7 @@ output, loss ablations and transport metrics, and tests on a second reservoir mo
 
 \begin{figure}[h]
 \centering\includegraphics[width=\textwidth]{fig_main.pdf}
-\vspace{-8pt}\caption{\small One marker per seed (open: pressure output, filled: stream function). (a) Median flux error on SPE10 test layers.
+\vspace{-8pt}\caption{\small One marker per training run (open: pressure output, filled: stream function). (a) Median flux error on SPE10 test layers.
 (b) FNO with the log-permeability range compressed to the stated share (labels: pressure/stream-function ratio).
 (c) Share of traced particles that never reach the outlet. Dashed: uniform field with the exact total flow.}
 \label{fig:main}

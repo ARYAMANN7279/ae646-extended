@@ -8,6 +8,7 @@ here = pathlib.Path(__file__).resolve().parent
 res = here.parent / "results/redistribution/verified"
 load = lambda f: json.load(open(res / f"{f}.json"))
 fno, unet = load("dual_spe10"), load("dual_spe10_unet")
+unet["runs"]["pressure"] = unet["runs"]["pressure"] + load("dual_spe10_uerr_unet")["runs"]["pressure"]  # repeat training run, 6 U-Net pressure runs
 sweep = {0.25: load("dual_spe10_alpha0p25"), 0.5: load("dual_spe10_alpha0p5"), 1.0: fno}
 pct = lambda runs, k: [100 * r[k] for r in runs]
 def fmt(m):
@@ -25,7 +26,7 @@ ticks, labs = [], []
 for name, d in cols:
     for k, mk in (("pressure", "white"), ("stream", "black")):
         v = pct(d["runs"][k], "flux_median")
-        a.scatter([x] * 3, v, s=14, facecolors=mk, edgecolors="black", linewidths=0.8, zorder=3)
+        a.scatter([x] * len(v), v, s=14, facecolors=mk, edgecolors="black", linewidths=0.8, zorder=3)
         a.annotate(fmt(np.mean(v)), (x, max(v)), xytext=(0, 4), textcoords="offset points", ha="center", fontsize=6.5)
         ticks.append(x); labs.append(f"{name}\n{'press.' if k == 'pressure' else 'stream'}")
         x += 1
@@ -61,7 +62,7 @@ for name, d in cols:
     for k, mk in (("pressure", "white"), ("stream", "black")):
         v = pct(d["runs"][k], "lost")
         c.bar(x, np.mean(v), width=0.7, facecolor=mk, edgecolor="black", linewidth=0.8)
-        c.scatter([x] * 3, v, s=8, color="0.45", zorder=3)
+        c.scatter([x] * len(v), v, s=8, color="0.45", zorder=3)
         c.annotate(f"{np.mean(v):.1f}%" if np.mean(v) < 10 else f"{np.mean(v):.0f}%", (x, np.mean(v)), xytext=(0, 3), textcoords="offset points", ha="center", fontsize=6.5)
         ticks.append(x); labs.append(f"{name}\n{'press.' if k == 'pressure' else 'stream'}")
         x += 1

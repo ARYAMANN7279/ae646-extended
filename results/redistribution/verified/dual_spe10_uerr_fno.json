@@ -1,0 +1,90 @@
+{
+ "data": "spe10",
+ "arch": "fno",
+ "alpha": 1.0,
+ "epochs": 100,
+ "n_maps": {
+  "train": 330,
+  "val": 60,
+  "test": 120
+ },
+ "trivial": {
+  "uniform_flow": {
+   "flux_median": 1.157496491967971,
+   "flux_mean": 4.946907599305265,
+   "flux_p90": 13.313148128437323,
+   "flux_median_trueQ": 0.8573086060699171,
+   "Q_factor_median": 9.834386783262147,
+   "div_median": 0.0,
+   "lost": 0.0,
+   "lost_reference": 0.0,
+   "t50_err_median": 6.1731339830207625,
+   "t50_maps_finite": 24
+  },
+  "mean_train_flow": {
+   "flux_median": 1.1985935972664081,
+   "flux_mean": 5.086425996154897,
+   "flux_p90": 13.743111728563717,
+   "flux_median_trueQ": 0.8628988110234966,
+   "Q_factor_median": 9.834386783262147,
+   "div_median": 5.544666913119533e-18,
+   "lost": 0.0,
+   "lost_reference": 0.0,
+   "t50_err_median": 6.231564488002656,
+   "t50_maps_finite": 24
+  }
+ },
+ "runs": {
+  "pressure": [
+   {
+    "seed": 0,
+    "flux_median": 8.652750830280906,
+    "flux_mean": 127.31471295638279,
+    "flux_p90": 209.91219735599284,
+    "flux_median_trueQ": 16.546561890826,
+    "Q_factor_median": 4.8802854192850775,
+    "div_median": 5.274540814656774,
+    "lost": 0.9583333333333334,
+    "lost_reference": 0.0,
+    "t50_err_median": 12.238836395200366,
+    "t50_maps_finite": 1,
+    "u_rl2_median": 0.4980273448673982,
+    "u_rl2_mean": 0.5664545515152962,
+    "sec": 278.3
+   },
+   {
+    "seed": 1,
+    "flux_median": 8.17155798247044,
+    "flux_mean": 140.95846989293508,
+    "flux_p90": 247.2167434717623,
+    "flux_median_trueQ": 12.373433375844854,
+    "Q_factor_median": 5.108490858086139,
+    "div_median": 3.775491648944432,
+    "lost": 0.8560416666666667,
+    "lost_reference": 0.0,
+    "t50_err_median": 1.610898467569446,
+    "t50_maps_finite": 1,
+    "u_rl2_median": 0.46732027417698085,
+    "u_rl2_mean": 0.5485498945736121,
+    "sec": 274.4
+   },
+   {
+    "seed": 2,
+    "flux_median": 14.26861221031629,
+    "flux_mean": 610.4085013194396,
+    "flux_p90": 399.97437575619614,
+    "flux_median_trueQ": 2.2011984326512746,
+    "Q_factor_median": 4.544735563831103,
+    "div_median": 8.600609346264335,
+    "lost": 0.9123958333333333,
+    "lost_reference": 0.0,
+    "t50_err_median": 22.824115218623124,
+    "t50_maps_finite": 2,
+    "u_rl2_median": 0.43488025491176974,
+    "u_rl2_mean": 0.5398749272512252,
+    "sec": 274.1
+   }
+  ]
+ },
+ "elapsed_sec": 1117.2
+}
