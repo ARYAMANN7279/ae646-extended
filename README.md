@@ -174,3 +174,6 @@ bypass channel: 18% (pressure) against 45% (stream function) flux error, particl
 
 ## Full paper (first draft, 21 Dec 2026)
 `paper/` holds the Flow, Turbulence and Combustion (Springer Nature `sn-jnl`) draft built from the major results; `paper_ftac_overleaf.zip` is the same project ready to upload to Overleaf. The LLM-use acknowledgement is a placeholder for the authors to confirm.
+
+## Additional SPE10 layer splits (21 Dec 2026)
+Two further layer splits (cyclic shift of 29 and 58 layers), three seeds each, FNO and U-Net: pressure 350-1010% vs stream function 55-83% flux error; ratio 6 to 11. Results in results/redistribution/verified/dual_spe10_split{1,2}_{fno,unet}.json.

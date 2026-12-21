@@ -128,6 +128,24 @@ $\alpha$ (share of the log-permeability range) & Uniform flow & Pressure & Strea
 \bottomrule
 \end{tabular}\\[3pt]{\small Table 2. Median flux error of the FNO on SPE10 test layers against permeability contrast, mean of three seeds.}\end{center}
 
+\begin{center}\begin{tabular}{llrrr}
+\toprule
+Layer split & Model & Pressure & Stream function & Ratio\\
+\midrule
+Original & FNO & 1040\% & \textbf{75\%} & 14\\
+1 & FNO & 386\% & \textbf{60\%} & 6.5\\
+2 & FNO & 876\% & \textbf{82\%} & 10.7\\
+Original & U-Net & 3190\% & \textbf{55\%} & 58\\
+1 & U-Net & 378\% & \textbf{64\%} & 5.9\\
+2 & U-Net & 791\% & \textbf{75\%} & 10.6\\
+\bottomrule
+\end{tabular}\\[3pt]{\small Table 3. Median flux error on SPE10 test layers for the original layer split and two further splits, mean of three seeds (six for the original U-Net pressure output). The uniform field with the exact total flow gives 86\%, 82\% and 89\% on the three splits.}\end{center}
+
+The ranking does not depend on which layers are held out. In each split the pressure output is worse than the stream function
+with both models, by a factor of 6 to 11 on the new splits, and it loses 98 to 100\% of the particles against 2 to 10\% for the stream function. Each new split moves the
+test layers to a different part of the formation (the layer index is shifted cyclically by 29 and 58, so the train, validation and test layers all change). On the second split the FNO stream function is only 7 points below the exact-flow uniform field, so its advantage
+over that baseline varies with the split, whereas the gap to the pressure output does not.
+
 The benefit therefore depends on contrast. On the channel maps, where contrast is low, the pressure output gives the lower
 flux error with both backbones. The stream function still loses almost no particles, and for the FNO its arrival-time error
 is 12 to 15\% on every seed, while the pressure FNO gives about 6\% on two seeds and 934\% on the third.
@@ -155,7 +173,7 @@ FNO, flux loss on single maps & 0.21 & 0.12 & 0.11 & 0.17\\
 U-Net, change loss and feature-insertion term & 0.88 & 0.35 & 0.27 & 0.60\\
 U-Net, change loss only & 0.10 & 0.05 & 0.06 & 0.17\\
 \bottomrule
-\end{tabular}\\[3pt]{\small Table 3. Feature-insertion score, mean of three seeds.}\end{center}
+\end{tabular}\\[3pt]{\small Table 4. Feature-insertion score, mean of three seeds.}\end{center}
 
 A high feature-insertion score appears only when that insertion is part of the training loss, so it is a trained property,
 not something the networks learn on their own; the predicted flux change itself is already accurate without it on seen
@@ -166,7 +184,7 @@ are pressure-output models trained for this study, separate from those of Table~
 public benchmark, the insertion score is about 0.05 without adaptation and 0.33 (FNO) and 0.29 (U-Net) after fine-tuning on
 24 maps, with flux errors of 31 to 49\%. As a classical baseline, two iterations of GMRES preconditioned with the LU
 factorisation of the unedited problem reproduce the flux change outside the edit with a score of 0.99, against 0.97 for the best surrogate
-(Figure 3b; this score measures the predicted change directly, not the feature insertion of Table~3).
+(Figure 3b; this score measures the predicted change directly, not the feature insertion of Table~4).
 
 \begin{center}\includegraphics[width=0.84\textwidth]{fig_redistribution.pdf}\\
 {\small Figure 3. (a) Feature-insertion score by channel shape and training scheme. (b) Score for the flux change outside the
@@ -181,7 +199,7 @@ stream-function output removes most of the very large flux errors of pressure-ou
 remains an open problem.
 
 The study is two-dimensional, steady and single-phase; in three dimensions the stream function would be replaced by a vector
-potential. Results use three seeds and one data split per data set, the output comparison covers two backbones, transport
+potential. Results use three seeds; the output comparison on SPE10 uses three layer splits, the other data sets use one split each; it covers two backbones, transport
 scores use the first 24 test maps of each set, and the particle test of the edit study uses 12 map pairs. The pressure model has no separate
 total-flow output, adjacent SPE10 layers are correlated, and the uniform-flow reference is a weak baseline, so stronger
 pressure baselines should be tested. We make no claim on the speed of the surrogates relative to classical solvers.
