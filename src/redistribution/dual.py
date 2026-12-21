@@ -32,6 +32,8 @@ def maps(data, smoke):
     if data == "spe10":
         kx = core.load_spe10_kx()
         L = {"train": [*range(0, 24), *range(35, 66)], "val": [*range(24, 28), *range(66, 72)], "test": [*range(28, 35), *range(72, 85)]}
+        if SPLIT:
+            L = {k: [(z + 29 * SPLIT) % 85 for z in v] for k, v in L.items()}
         if smoke:
             L = {k: v[:2] for k, v in L.items()}
         idx = np.floor(np.arange(n) * 60 / n).astype(int)
@@ -105,6 +107,7 @@ class StreamUNet(nn.Module):
 
 ARCH = "fno"
 ALPHA = 1.0
+SPLIT = 0   # 0 = original layer split; k > 0 shifts all layer indices cyclically by 29*k (different geology in train/val/test)
 
 
 def rl2(p, t):
@@ -206,14 +209,16 @@ if __name__ == "__main__":
     ap.add_argument("--epochs", type=int, default=100); ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2]); ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--arms", nargs="+", default=["stream", "pressure"], choices=list(LOSS)); ap.add_argument("--tag", default="")
     ap.add_argument("--arch", choices=["fno", "unet"], default="fno")
+    ap.add_argument("--split", type=int, default=0)
     ap.add_argument("--alpha", type=float, default=1.0, help="SPE10 only: use (k/kmax)**alpha")
     a = ap.parse_args()
     ARCH = a.arch
     ALPHA = a.alpha
+    SPLIT = a.split
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     t0 = time.time()
     D = {s: solve_all(k) for s, k in maps(a.data, a.smoke).items()}
-    out = {"data": a.data, "arch": a.arch, "alpha": a.alpha, "epochs": a.epochs, "n_maps": {s: len(d["k"]) for s, d in D.items()},
+    out = {"data": a.data, "arch": a.arch, "alpha": a.alpha, "split": a.split, "epochs": a.epochs, "n_maps": {s: len(d["k"]) for s, d in D.items()},
            "trivial": trivial(D["train"], D["test"]), "runs": {x: [] for x in a.arms}}
     print(json.dumps(out["trivial"], indent=1), flush=True)
     Path(a.out).mkdir(parents=True, exist_ok=True)
