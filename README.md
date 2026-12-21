@@ -159,7 +159,7 @@ Contrast sweep (`dual_spe10_alpha*.json`, FNO, k -> (k/kmax)^alpha, 3 seeds): me
 35% / 26% (alpha 0.25), 115% / 50% (0.5), 1040% / 75% (1).
 
 U-Net backbone (`dual_*_unet.json`, same maps and splits, 3 seeds): raw SPE10 median flux error 3190% (pressure, mean of six runs: 1170 to 4470%; pressure field error 41 to 58%) against
-55% (stream function), 38% with the true total flow imposed (uniform flow 86%); particles lost 95% against 1.8%. Unseen
+55% (stream function), 38% with the true total flow imposed (uniform flow 86%); particles lost 97% (six runs) against 1.8%. Unseen
 bypass channel: 18% (pressure) against 45% (stream function) flux error, particles lost 1.9% against 0.04%.
 
 **Code (`src/`)**
