@@ -8,7 +8,9 @@ here = pathlib.Path(__file__).resolve().parent
 res = here.parent / "results/redistribution/verified"
 load = lambda f: json.load(open(res / f"{f}.json"))
 fno, unet = load("dual_spe10"), load("dual_spe10_unet")
-unet["runs"]["pressure"] = unet["runs"]["pressure"] + load("dual_spe10_uerr_unet")["runs"]["pressure"]  # repeat training run, 6 U-Net pressure runs
+_rep = load("dual_spe10_egg_transfer_unet")["runs"]  # repeat U-Net trainings (U-Net training is not deterministic)
+unet["runs"]["pressure"] = unet["runs"]["pressure"] + load("dual_spe10_uerr_unet")["runs"]["pressure"] + _rep["pressure"]  # 9 runs
+unet["runs"]["stream"] = unet["runs"]["stream"] + _rep["stream"]  # 6 runs
 sweep = {0.25: load("dual_spe10_alpha0p25"), 0.5: load("dual_spe10_alpha0p5"), 1.0: fno}
 pct = lambda runs, k: [100 * r[k] for r in runs]
 def fmt(m):

@@ -158,8 +158,8 @@ stream function with no flux term 89%.
 Contrast sweep (`dual_spe10_alpha*.json`, FNO, k -> (k/kmax)^alpha, 3 seeds): median flux error pressure / stream function
 35% / 26% (alpha 0.25), 115% / 50% (0.5), 1040% / 75% (1).
 
-U-Net backbone (`dual_*_unet.json`, same maps and splits, 3 seeds): raw SPE10 median flux error 3190% (pressure, mean of six runs: 1170 to 4470%; pressure field error 41 to 58%) against
-55% (stream function), 38% with the true total flow imposed (uniform flow 86%); particles lost 97% (six runs) against 1.8%. Unseen
+U-Net backbone (`dual_*_unet.json`, same maps and splits, 3 seeds): raw SPE10 median flux error 3070% (pressure, mean of nine runs: 1170 to 4470%; pressure field error 41 to 60%) against
+59% (stream function, six runs: 48 to 65%), 39% with the true total flow imposed (uniform flow 86%); particles lost 97% against 2.1%. Unseen
 bypass channel: 18% (pressure) against 45% (stream function) flux error, particles lost 1.9% against 0.04%.
 
 **Code (`src/`)**
@@ -177,3 +177,6 @@ bypass channel: 18% (pressure) against 45% (stream function) flux error, particl
 
 ## Additional SPE10 layer splits (21 Dec 2026)
 Two further layer splits (cyclic shift of 29 and 58 layers), three seeds each, FNO and U-Net: pressure 350-1010% vs stream function 55-83% flux error; ratio 6 to 11. Results in results/redistribution/verified/dual_spe10_split{1,2}_{fno,unet}.json.
+
+## Second reservoir model: Egg (22 Dec 2026)
+Trained on Egg (64 windows, split by realisation 44/8/12): FNO pressure 35% vs stream 28%, U-Net 20% vs 17%; particles lost 6-13% vs 0%. Trained on SPE10 and applied to Egg without retraining: FNO 146% vs 80%, U-Net 162% vs 98% (uniform with exact flow 47%). Files: dual_egg_{fno,unet}.json, dual_spe10_egg_transfer_{fno,unet}.json. The transfer jobs also retrained the SPE10 models; the FNO reproduced its earlier numbers exactly, the U-Net runs are added to the U-Net means.

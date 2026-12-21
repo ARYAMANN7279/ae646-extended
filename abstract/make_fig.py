@@ -10,7 +10,9 @@ for f in ["dual_spe10", "dual_spe10_abl_pressure", "dual_spe10_abl_stream", "dua
     d = json.load(open(res / f"{f}.json"))
     runs.update({(k + "_unet" if f.endswith("unet") else k): v for k, v in d["runs"].items()})
     uni = 100 * d["trivial"]["uniform_flow"]["flux_median"]
-runs["pressure_unet"] = runs["pressure_unet"] + json.load(open(res / "dual_spe10_uerr_unet.json"))["runs"]["pressure"]
+_rep = json.load(open(res / "dual_spe10_egg_transfer_unet.json"))["runs"]  # repeat U-Net trainings
+runs["pressure_unet"] = runs["pressure_unet"] + json.load(open(res / "dual_spe10_uerr_unet.json"))["runs"]["pressure"] + _rep["pressure"]
+runs["stream_unet"] = runs["stream_unet"] + _rep["stream"]
 rows = [("pressure", "FNO, pressure"), ("pressure_fluxonly", "FNO, pressure, flux loss only"), ("stream", "FNO, stream function"),
         ("pressure_unet", "U-Net, pressure"), ("stream_unet", "U-Net, stream function")]
 fig, ax = plt.subplots(figsize=(4.4, 1.25))
