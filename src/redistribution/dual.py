@@ -170,19 +170,24 @@ def summarise(qx, qy, Qp, d, tracer):
 
 @torch.no_grad()
 def score(kind, m, d, dev, mu, sd, tracer=True):
-    qx, qy, Q = [], [], []
+    qx, qy, Q, U = [], [], [], []
     for i in range(0, len(d["k"]), 8):
         k = torch.from_numpy(d["k"][i:i + 8]).float().to(dev)
         if kind == "pressure":
             p = core.forward_swap(m, ARCH, core.make_input(k)).double().cpu().numpy()
-            a, b = core.np_faces(p, d["k"][i:i + 8]); q = a[:, :, -1].sum(1)
+            U.append(p); a, b = core.np_faces(p, d["k"][i:i + 8]); q = a[:, :, -1].sum(1)
         else:
             p, z = m(k)
             q = np.exp((z * sd + mu).double().cpu().numpy())
             a, b = curl(p.double().cpu().numpy() * q[:, None, None])
         qx.append(a); qy.append(b); Q.append(q)
     Qp = np.concatenate(Q); Qp = np.where(np.abs(Qp) < 1e-30, 1e-30, Qp)
-    return summarise(np.concatenate(qx), np.concatenate(qy), Qp, d, tracer)
+    r = summarise(np.concatenate(qx), np.concatenate(qy), Qp, d, tracer)
+    if kind == "pressure":                                   # error of the pressure field itself, per map
+        P = np.concatenate(U); T = d["u"]
+        e = np.linalg.norm((P - T).reshape(len(P), -1), axis=1) / np.linalg.norm(T.reshape(len(T), -1), axis=1)
+        r.update(u_rl2_median=float(np.median(e)), u_rl2_mean=float(e.mean()))
+    return r
 
 
 def trivial(tr, d):

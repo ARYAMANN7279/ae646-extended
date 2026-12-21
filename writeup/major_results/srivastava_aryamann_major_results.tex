@@ -90,7 +90,7 @@ $L^2$, 16 to 22\% with $H^1$ and 8 to 16\% with the flux loss.
 \subsection{The output variable on high-contrast rock (SPE10)}
 Table~1 compares the two outputs. On SPE10 test layers the pressure FNO is worse than the uniform-flow reference, and nine
 out of ten of its traced particles never reach the outlet. The stream-function FNO lowers the median flux error by a factor
-of about 14, with little spread across seeds (74 to 76\%), and loses 3.6\% of particles. With a U-Net backbone the gap is
+of about 14, with little spread across seeds (74 to 76\%, against 817 to 1427\% for the pressure FNO), and loses 3.6\% of particles. With a U-Net backbone the gap is
 larger: 3710\% for pressure against 55\% for the stream function (48 to 62\% across seeds).
 
 \begin{center}\begin{tabular}{lccc}
@@ -107,7 +107,7 @@ Unseen channel shape, particles lost, FNO / U-Net & 0\% & 16\% / 1.9\% & 0.3\% /
 Unseen channel shape, arrival-time error (range over seeds), FNO & 556\% & 6 to 934\% & 12 to 15\%\\
 \bottomrule
 \end{tabular}\\[3pt]{\small Table 1. Pressure output against stream-function output with the same backbone, mean of three seeds
-unless stated. Channel models are trained on straight and bent channels and tested on bypass channels.}\end{center}
+unless stated. Particle statistics use 400 particles on each of the first 24 test maps. Channel models are trained on straight and bent channels and tested on bypass channels.}\end{center}
 
 The gap is not a matter of loss weighting. With ten times more weight on the flux term the pressure FNO stays at 1030\%, and
 trained on the flux loss alone it reaches 940\%. The stream-function FNO reaches 89\% with no flux term at all (Figure~2).

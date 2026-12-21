@@ -30,8 +30,9 @@ for name, d in cols:
         ticks.append(x); labs.append(f"{name}\n{'press.' if k == 'pressure' else 'stream'}")
         x += 1
     x += 0.6
-a.axhline(100 * fno["trivial"]["uniform_flow"]["flux_median"], color="0.5", ls="--", lw=0.8)
-a.text(x - 0.8, 100 * fno["trivial"]["uniform_flow"]["flux_median"] * 1.12, "uniform flow", fontsize=6, color="0.35", ha="right")
+U = lambda d: 100 * d["trivial"]["uniform_flow"]["flux_median_trueQ"]
+a.axhline(U(fno), color="0.5", ls="--", lw=0.8)
+a.text(-0.65, U(fno) * 0.8, "uniform flow", fontsize=6, color="0.35", ha="left", va="top")
 a.set_yscale("log"); a.set_ylim(30, 9000); a.set_xlim(-0.7, x - 0.2)
 a.set_xticks(ticks, labs, fontsize=6); a.set_ylabel("Median flux error (%)")
 a.set_title("(a) SPE10 test layers", loc="left", fontsize=7.5)
@@ -45,7 +46,7 @@ for k, mk, lab in (("pressure", "white", "pressure"), ("stream", "black", "strea
         v = pct(sweep[t]["runs"][k], "flux_median"); m.append(np.mean(v))
         b.scatter([t] * len(v), v, s=12, facecolors=mk, edgecolors="black", linewidths=0.8, zorder=3)
     b.plot(al, m, color="black", lw=0.7, ls="-" if k == "stream" else ":", label=lab, zorder=2)
-b.plot(al, [100 * sweep[t]["trivial"]["uniform_flow"]["flux_median"] for t in al], color="0.5", ls="--", lw=0.8, label="uniform flow")
+b.plot(al, [U(sweep[t]) for t in al], color="0.5", ls="--", lw=0.8, label="uniform flow")
 for t in al:
     p = np.mean(pct(sweep[t]["runs"]["pressure"], "flux_median")); s_ = np.mean(pct(sweep[t]["runs"]["stream"], "flux_median"))
     b.annotate((f"{p / s_:.0f}x" if p / s_ >= 10 else f"{p / s_:.1f}x"), (t, np.sqrt(p * s_)), xytext=(6, 0), textcoords="offset points", fontsize=6.5, va="center", ha="left")
