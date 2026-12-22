@@ -182,6 +182,18 @@ def summarise(qx, qy, Qp, d, tracer):
 
 
 @torch.no_grad()
+def predict_faces(kind, m, k, dev, mu, sd):
+    """Face fluxes (and the pressure, for pressure models) predicted for permeability maps k (numpy, b x n x n)."""
+    kt = torch.from_numpy(k).float().to(dev)
+    if kind == "pressure":
+        p = core.forward_swap(m, ARCH, core.make_input(kt)).double().cpu().numpy()
+        return (*core.np_faces(p, k), p)
+    p, z = m(kt)
+    q = np.exp((z * sd + mu).double().cpu().numpy())
+    return (*curl(p.double().cpu().numpy() * q[:, None, None]), None)
+
+
+@torch.no_grad()
 def score(kind, m, d, dev, mu, sd, tracer=True):
     qx, qy, Q, U = [], [], [], []
     for i in range(0, len(d["k"]), 8):
@@ -222,6 +234,7 @@ if __name__ == "__main__":
     ap.add_argument("--split", type=int, default=0)
     ap.add_argument("--transfer_egg", action="store_true", help="also score each model on the Egg test maps")
     ap.add_argument("--alpha", type=float, default=1.0, help="SPE10 only: use (k/kmax)**alpha")
+    ap.add_argument("--save_pred", type=int, default=0, help="save predicted face fluxes for the first N test maps (seed of each run)")
     a = ap.parse_args()
     ARCH = a.arch
     ALPHA = a.alpha
@@ -244,6 +257,11 @@ if __name__ == "__main__":
             r = {"seed": sd_, **score(kind, m, D["test"], dev, mu, s_), "sec": round(time.time() - t1, 1)}
             if a.transfer_egg:
                 r["egg"] = score(kind, m, D["egg"], dev, mu, s_)
+            if a.save_pred:
+                N = a.save_pred; qx, qy, p = predict_faces(kind, m, D["test"]["k"][:N], dev, mu, s_)
+                extra = {} if p is None else {"u": p}
+                np.savez_compressed(Path(a.out) / f"pred_{a.data}{a.tag}_{arm}_s{sd_}.npz", k=D["test"]["k"][:N], qx=qx, qy=qy,
+                                    qx_true=D["test"]["qx"][:N], qy_true=D["test"]["qy"][:N], u_true=D["test"]["u"][:N], **extra)
             out["runs"][arm].append(r); print(arm, r, flush=True)
             out["elapsed_sec"] = round(time.time() - t0, 1)
             (Path(a.out) / f"dual_{a.data}{a.tag}.json").write_text(json.dumps(out, indent=1))

@@ -8,146 +8,398 @@
 \author[1]{\fnm{Vedant S.} \sur{Tiwari}}
 \author[1]{\fnm{Sathesh} \sur{Mariappan}}
 \affil*[1]{\orgdiv{Department of Aerospace Engineering}, \orgname{Indian Institute of Technology Kanpur}, \country{India}}
-\abstract{Neural-operator surrogates for steady Darcy flow are usually ranked by the error of the predicted pressure, yet applications need the flux and the paths and arrival times of transported material. We compare the two natural choices of network output, the pressure and a stream function whose curl is the flux, with identical networks, data and training budget. On two-dimensional windows of the SPE10 reservoir model, predicting the stream function lowers the median flux error from 1040\% to 75\% for a Fourier neural operator and from 3070\% to 59\% for a U-Net, and the share of traced particles that never reach the outlet falls from over 90\% to under 4\%. The gap grows with the permeability contrast. On low-contrast channel maps the pressure output is better. \textbf{[First draft: abstract to be finalised after the full paper is complete.]}}
-\keywords{neural operators, Darcy flow, stream function, flux error, SPE10, surrogate modelling}
+
+\abstract{Neural-operator surrogates for steady Darcy flow are usually trained to predict the pressure and ranked by its
+error, although applications in groundwater and reservoir engineering need the flux and the paths and arrival times of
+transported fluid. We study how the predicted variable affects flux and transport accuracy. On low-contrast benchmark maps,
+models with 0.2\% pressure error have 11 to 15\% flux error, and flux-aware losses remove most of this gap. On
+two-dimensional windows of the SPE10 reservoir model, whose permeability spans about six decades, the choice of output
+matters far more than the loss. With the same networks, data and training budget, predicting a stream function, whose
+discrete curl gives a mass-conserving flux, instead of the pressure lowers the median flux error from 1040\% to 75\% for a
+Fourier neural operator and from 3070\% to 59\% for a U-Net, and the share of traced particles that never reach the outlet
+falls from over 90\% to under 4\%. Re-weighting the loss does not close the gap, the ranking holds on three different
+splits of the reservoir layers and on a second reservoir model, and the gap grows with the permeability contrast of the same
+rock. A perturbation analysis points to the cause: on SPE10 a smooth pressure error is amplified 1400 to 2000 times in the flux,
+while a stream-function error of the same size is amplified about 11 times, a factor that does not grow with contrast. On low-contrast
+channel maps the pressure output remains the better choice. We conclude that Darcy surrogates should be evaluated on the
+flux, and that on high-contrast rock a stream-function output should be preferred.}
+\keywords{neural operators, Darcy flow, stream function, flux error, SPE10, surrogate modelling, particle tracking}
 \maketitle
-\section{Introduction}
-Neural operators such as the Fourier neural operator (FNO) are trained to replace numerical solvers of partial differential
-equations, and steady Darcy flow through heterogeneous porous media is one of their standard test problems. In public
-benchmarks the network maps a permeability field $\kappa$ to the pressure $u$ and is ranked by the relative $L^2$ error of
-$u$. Applications in groundwater and reservoir engineering use the Darcy flux $q=-\kappa\nabla u$ instead: how much fluid
-passes through each region, which paths carry it and how long it takes to arrive. This paper reports how pressure
-accuracy translates into flux and transport accuracy, and how the choice of predicted variable affects the result on real,
-high-contrast rock. The main findings are:
+
+\section{Introduction}\label{sec:intro}
+Flow through porous media underlies groundwater management, petroleum and geothermal reservoir engineering and the
+geological storage of carbon dioxide. Its simplest model, steady single-phase Darcy flow, must often be solved for many
+permeability fields, for example in uncertainty quantification, history matching and well placement, which has made it a
+standard target for machine-learned surrogates. Neural operators such as the Fourier neural operator (FNO)~\cite{fno} and
+DeepONet~\cite{deeponet} learn the map from a permeability field $\kappa$ to the solution and can evaluate it far faster
+than a numerical solver once trained.
+
+In the public benchmarks that drive this field, the surrogate predicts the pressure $u$ and is ranked by the relative
+$L^2$ error of $u$~\cite{fno,pdebench}. Applications use different quantities. The engineer needs the Darcy flux
+$\boldsymbol q=-\kappa\nabla u$: the total flow through the domain, its distribution over the formation, the paths that
+carry it, and the time a tracer or a displacement front takes to arrive. These quantities depend on the gradient of the
+pressure multiplied by a permeability that may vary over several orders of magnitude, so a small pressure error can become a
+large flux error. Several groups have built conservation into network outputs~\cite{richterpowell,clawno,boon}, but these
+studies do not test, with the networks, data and training budget held fixed, whether the choice between a pressure and a
+conservative output changes the accuracy of the flux on realistic high-contrast rock. Public benchmarks also use
+low-contrast synthetic maps, so the effect of contrast has not been measured.
+
+This paper addresses that gap. We first show on the low-contrast PDEBench Darcy maps that pressure accuracy is not a
+sufficient check of flux accuracy, and that flux-aware losses help there. We then compare two outputs on the SPE10 reservoir
+model~\cite{spe10}: the pressure, from which the flux follows through the finite-volume face formula, and a stream function,
+whose discrete curl gives a flux that conserves mass exactly and involves no multiplication by the permeability. Everything
+else is held fixed. The comparison is repeated for two backbones, three splits of the reservoir layers, a controlled range of
+contrast, a second reservoir model and synthetic channel maps, and it is scored on the flux, on the total flow and by
+particle tracking. A perturbation analysis then explains why the pressure output fails on high-contrast rock. A secondary
+study examines local edits of the permeability, a common operation in history matching.
+
+The main contributions are:
 \begin{enumerate}\setlength{\itemsep}{1pt}
-\item Pressure accuracy is not a sufficient check of the flux. With the standard $L^2$ loss, models with 0.17 to 0.26\%
-pressure error have 11 to 15\% flux error, and over 48 trained models the pressure and flux rankings agree only weakly
-(Kendall $\tau=0.26$).
-\item On high-contrast rock the choice of output matters more than the loss. On the SPE10 reservoir model, predicting a stream
-function instead of the pressure lowers the median flux error from 1040\% to 75\% for an FNO and from 3070\% to 59\% for a
-U-Net. Re-weighting the loss towards the flux leaves the pressure FNO above 900\%, and the gap grows steadily with the
-permeability contrast of the same rock. On low-contrast channel maps the pressure output gives the lower flux error.
-\item In a secondary study of local edits to the permeability, models reproduce the internal effect of an edit only when
-trained to do so, transfer to a different reservoir model requires adaptation, and a classical iterative solver warm-started
-from the unedited solution remains more accurate than the best surrogate.
+\item A controlled comparison of pressure and stream-function outputs for neural-operator Darcy surrogates, showing that on
+SPE10 the stream function lowers the median flux error by a factor of 6 to 52, depending on backbone and layer split, and
+reduces the share of lost particles from over 90\% to a few per cent.
+\item Evidence that the effect increases with permeability contrast: in a controlled sweep on the same rock the FNO gap grows
+from a factor of 1.3 to 14, it is small on the lower-contrast Egg model, and it reverses on low-contrast channel maps, although
+these two data sets also differ in geometry.
+\item A perturbation analysis showing that the amplification of field errors into flux errors grows with contrast for the
+pressure, reaching 1400 to 2000 on SPE10, but not for the stream function.
+\item Practical guidance: report flux and transport errors alongside the pressure error, state how derived quantities are
+computed, and prefer a conservative output on high-contrast media.
 \end{enumerate}
 
-\section{Related work}
-\textbf{Neural operators for Darcy flow.} The Fourier neural operator~\cite{fno}, DeepONet~\cite{deeponet} and U-Net
-backbones~\cite{unet} are routinely trained on steady Darcy problems, and PDEBench~\cite{pdebench} made the pressure map of a
-two-dimensional Darcy problem a standard benchmark, scored by the relative $L^2$ error of the pressure. Physics-informed
-variants add the residual of the governing equation to the loss~\cite{pino}, and U-FNO extends the architecture to
-multiphase flow in heterogeneous reservoirs~\cite{ufno}. McGreivy and Hakim~\cite{mcgreivy} showed that weak baselines and
-selective reporting make many such results look better than they are, which motivates the plain baselines we report.
+Section~\ref{sec:related} reviews related work, Section~\ref{sec:problem} states the flow problem and its discretisation,
+Section~\ref{sec:data} describes the data, Section~\ref{sec:models} the surrogates and their training, and
+Section~\ref{sec:metrics} the evaluation. Results are given in Section~\ref{sec:results} and discussed in
+Section~\ref{sec:discussion}, and Section~\ref{sec:conclusions} concludes.
 
-\textbf{Conservation and divergence-free outputs.} Several works build mass conservation into the network output instead of
-penalising its violation. Richter-Powell et al.~\cite{richterpowell} parametrise divergence-free fields through
-antisymmetric potentials, Liu et al.~\cite{clawno} encode conservation laws in neural-operator outputs, and Boon et al.~\cite{boon}
-construct locally mass-conservative reduced-order models of Darcy flow. These studies show that conservative outputs are
-possible and accurate on their test problems, but they do not compare them against pressure outputs under the same networks,
-data and budget on high-contrast reservoir rock.
+\section{Related work}\label{sec:related}
+\textbf{Neural operators for Darcy flow.} The Fourier neural operator~\cite{fno} learns a map between function spaces by
+alternating pointwise layers with convolutions computed in Fourier space, DeepONet~\cite{deeponet} combines a branch network
+for the input field with a trunk network for the query point, and U-Net encoder-decoder networks~\cite{unet} are a common
+convolutional alternative. All three are routinely trained on steady Darcy problems. PDEBench~\cite{pdebench} made the
+pressure field of a two-dimensional Darcy problem on random two-valued permeability maps a standard benchmark, scored by the
+relative $L^2$ error of the pressure. Physics-informed neural operators add the residual of the governing equation to the
+training loss~\cite{pino}, and U-FNO extends the FNO to multiphase flow in heterogeneous reservoirs~\cite{ufno}. McGreivy and
+Hakim~\cite{mcgreivy} showed that weak baselines and selective reporting make many machine-learning results for
+fluid-related partial differential equations appear better than they are, which is one reason we report simple reference
+fields alongside the networks and give every training run.
 
-\textbf{Flux and transport in reservoir simulation.} In reservoir engineering the flux, not the pressure, drives transport,
-and streamline methods trace particles through the velocity field to obtain sweep and arrival times~\cite{dattagupta,pollock}.
-SPE10~\cite{spe10} and the Egg model~\cite{egg} are standard permeability sets for testing such methods. To our knowledge no
-published study controls the choice of output variable of a neural-operator surrogate and measures its effect on flux and
-transport on these models; our literature search was not exhaustive.
+\textbf{Conservation and divergence-free outputs.} Several works build mass conservation into the network instead of
+penalising its violation in the loss. Richter-Powell et al.~\cite{richterpowell} parametrise divergence-free vector fields
+through antisymmetric potentials, Liu et al.~\cite{clawno} encode conservation laws in the outputs of neural operators, and
+Boon et al.~\cite{boon} construct reduced-order models of Darcy flow with local mass conservation. These studies show that
+conservative outputs can be learned accurately on their test problems. They do not compare a conservative output with a
+pressure output under the same networks, data and budget, and they do not test high-contrast reservoir rock, where the
+difference between the two is largest.
 
-\section{Problem and methods}
-\textbf{Flow problem.} We solve $-\nabla\cdot(\kappa\nabla u)=0$ on the unit square with $u=1$ on the left (inlet) edge,
-$u=0$ on the right (outlet) edge and no flow through the top and bottom walls, on $128\times128$ cells. Reference solutions
-come from a two-point finite-volume solver with harmonic averaging of $\kappa$ at cell faces. The flux is evaluated on every
-cell face.
+\textbf{Flux and transport in reservoir simulation.} In reservoir engineering the flux, not the pressure, determines how
+fluids and tracers move. Streamline methods trace particles through the velocity field to obtain swept regions and arrival
+times~\cite{dattagupta}, and the semi-analytical method of Pollock~\cite{pollock} computes exact particle paths through a
+cell-wise linear velocity field given on cell faces. The SPE10 model~\cite{spe10}, with permeability spanning about six
+orders of magnitude, and the Egg model~\cite{egg}, an ensemble of channelised realisations, are standard test sets for such
+methods. To our knowledge no published study controls the output variable of a neural-operator surrogate and measures its
+effect on flux and transport accuracy on these models; our literature search was not exhaustive.
 
-\textbf{Permeability data.} Three families of maps are used. (i) The $128\times128$ Gaussian-random-field maps of the PDEBench
-Darcy data set, a two-valued field with low contrast. We use only the maps, not the published pressure labels: those are for
-a different (source-driven) problem and differ by about 5\% from converged solutions of it, so we compute our own references
-on a $2\times$ refined grid. For a mild distribution shift we also generate maps with our own implementation of a similar
-random-field generator. (ii) The SPE10 reservoir model (85 layers), a standard benchmark with about six orders of magnitude
-of permeability variation. Each layer gives three $60\times60$ windows, upsampled to $128\times128$ and normalised by their
-maximum; training (55 layers), validation (10) and test (20) maps come from different layers. Each split also contains a
-locally edited copy of every map (permeability reduced tenfold on a small patch). (iii) Synthetic
-channel maps with permeable channels of different shapes (straight, bent and bypass) and a contrast of about one order of
-magnitude, used to test unseen geometry.
+\section{Flow problem and reference solutions}\label{sec:problem}
+\subsection{Governing equations}
+We consider steady, incompressible, single-phase Darcy flow on the unit square $\Omega=(0,1)^2$ with scalar permeability
+$\kappa(\boldsymbol x)>0$:
+\begin{equation}
+\nabla\cdot\boldsymbol q=0,\qquad \boldsymbol q=-\kappa\nabla u\quad\text{in }\Omega,\label{eq:darcy}
+\end{equation}
+with $u=1$ on the left edge (inlet), $u=0$ on the right edge (outlet) and $\boldsymbol q\cdot\boldsymbol n=0$ on the top
+and bottom walls. The viscosity is absorbed into $\kappa$. The total flow rate $Q$ through any vertical section equals the
+flow through the outlet, and because the pressure drop and the length are both one, $Q$ is also the effective permeability
+of the map in the flow direction.
 
-\textbf{Models and outputs.} We train FNO and U-Net models (and DeepONet in the first study), three random seeds each. A
-pressure output gives the flux through the finite-volume face formula, which multiplies pressure differences by the face
-permeability. As an alternative output we use the stream function. In two dimensions a divergence-free flux can be written
-as $q=(\partial_y\psi,-\partial_x\psi)$. The network predicts $\psi/Q$ on the cell corners, with $\psi/Q=0$ and $1$ imposed
-on the two walls, together with $\log Q$ from a small extra output head, where $Q$ is the total flow rate. Face fluxes are
-differences of $\psi$ between neighbouring corners: they involve no multiplication by $\kappa$ and conserve mass exactly.
-Both outputs are compared with the same backbone, data, seeds and number of epochs, and all models take
-$\log\kappa$ and the grid coordinates as input.
+\subsection{Finite-volume discretisation}
+The domain is divided into $n\times n$ square cells with $n=128$, and $u_{ij}$ is the pressure in cell $(i,j)$, with $i$
+counting rows in $y$ and $j$ columns in $x$. We use the two-point flux approximation with the harmonic mean of the
+permeability at each face. The flux through the face between cells $(i,j)$ and $(i,j+1)$, per unit depth and in units
+where the cell size cancels, is
+\begin{equation}
+q^x_{i,j+1/2}=\frac{2\kappa_{ij}\kappa_{i,j+1}}{\kappa_{ij}+\kappa_{i,j+1}}\,(u_{ij}-u_{i,j+1}),\label{eq:face}
+\end{equation}
+and similarly in $y$. On the inlet and outlet faces the distance to the boundary is half a cell, which gives
+$q^x_{i,1/2}=2\kappa_{i1}(1-u_{i1})$ and $q^x_{i,n+1/2}=2\kappa_{in}u_{in}$, and the wall fluxes are zero. Requiring the net
+flux of every cell to vanish gives a sparse symmetric positive-definite linear system, solved with a sparse direct solver.
+The resulting face fluxes conserve mass in every cell to round-off, and $Q=\sum_i q^x_{i,n+1/2}$. For the benchmark study of
+Section~\ref{sec:res-pdebench} the reference pressure is computed on a twice-refined grid and averaged back to $128\times128$
+cells.
 
-\textbf{Losses.} Besides the $L^2$ pressure loss we test an $H^1$ (gradient) loss, a PDE-residual loss and a face-flux loss
-weighted by permeability. In the output comparison both models are trained with a field loss plus a flux loss; the
-stream-function model has an additional loss on $\log Q$.
+\subsection{Discrete stream function}
+In two dimensions a divergence-free flux can be written as the curl of a scalar stream function $\psi$,
+\begin{equation}
+q_x=\frac{\partial\psi}{\partial y},\qquad q_y=-\frac{\partial\psi}{\partial x}.\label{eq:psi}
+\end{equation}
+Discretely, $\psi$ is defined on the $(n+1)\times(n+1)$ cell corners by accumulating the horizontal face fluxes upwards from
+the bottom wall, $\psi_{0,j}=0$ and $\psi_{i,j}=\psi_{i-1,j}+q^x_{i,j}$. Because the reference fluxes are divergence-free cell
+by cell, the vertical fluxes are recovered exactly as $q^y=-(\psi_{i,j+1}-\psi_{i,j})$, and $\psi=Q$ on the top wall.
+Conversely, any corner field $\psi$ with constant values on the two walls gives, through these differences, a flux that
+conserves mass exactly in every cell and has zero flux through the walls, whatever its accuracy. The normalised field
+$\phi=\psi/Q$ runs from 0 on the bottom wall to 1 on the top wall. Figure~\ref{fig:setup} shows the permeability, pressure,
+stream function and flux magnitude of one SPE10 test window.
 
-\textbf{Metrics.} Relative $L^2$ error of the pressure; relative error of all face fluxes, reported as the median over test
-maps; the effective permeability (total flow per unit pressure drop); and particle tracking with the semi-analytical
-method of Pollock~\cite{pollock}, with 400 particles per map released at the inlet in proportion to the inlet flux.
-From the tracks we take arrival (breakthrough) times, such as $t_{95}$, the time by which 95\% of the particles have
-arrived, and the share of particles that never reach the outlet. As a
-reference, a uniform flow field at the mean training flow rate is scored in the same way.
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{fig_setup.pdf}
+\caption{Problem set-up on one SPE10 test window (layer 28, counted from zero). (a) Permeability, normalised by its maximum.
+(b) Reference pressure, with the inlet on the left. (c) Normalised stream function $\psi/Q$; its contours are streamlines,
+and equal spacing in $\psi$ means equal flow between neighbouring lines. (d) Flux magnitude, which varies over several
+decades and is concentrated in a few high-permeability paths.}\label{fig:setup}
+\end{figure}
 
-\section{Results}
-\subsection{Pressure accuracy against flux accuracy (PDEBench maps)}
-With the $L^2$ loss, 0.17 to 0.26\% pressure error comes with 11 to 15\% flux error and 8 to 13\% error in late
-breakthrough time. The model that is best on pressure is 19th of 48 on flux. An $H^1$ or PDE-residual loss lowers the flux
-error to 2.4 to 4.2\%, and the permeability-weighted flux loss to 1.7 to 2.9\%, with 1.7 to 2.4\% error in late
-breakthrough time. DeepONet stays above 40\% flux error with every loss. How the effective permeability is read also
-matters: from the same $L^2$ predictions it has 8 to 14\% error when computed from the flux through the outlet face, but
-0.2 to 0.7\% when computed from an interior cross-section or from the dissipated energy. The total flow is therefore nearly
-right while its distribution over the domain is not. On the maps from our own generator the flux error is 36 to 194\% with
-$L^2$, 16 to 22\% with $H^1$ and 8 to 16\% with the flux loss.
+\section{Permeability data}\label{sec:data}
+Four families of permeability maps are used (Table~\ref{tab:data}). All maps have $128\times128$ cells, and every reference
+solution is computed with the solver of Section~\ref{sec:problem}.
 
-\begin{center}\includegraphics[width=0.96\textwidth]{fig_drop.pdf}\\
-{\small Figure 1. (a) Pressure error against flux error for each trained model. (b) Test error by training loss.}\end{center}
+\textbf{PDEBench maps.} The first study uses the Gaussian-random-field maps of the two-dimensional PDEBench Darcy data
+set~\cite{pdebench}, which take two values with a contrast of about one order of magnitude: 900 for training, 100 for
+validation and 200 for testing. We use only the maps. The published pressure labels belong to a different, source-driven
+problem and differ by about 5\% from converged solutions of that problem, so we compute our own references for the
+pressure-drop problem of Section~\ref{sec:problem}. For a mild distribution shift we also generate maps with our own
+implementation of a similar random-field generator.
 
-\subsection{The output variable on high-contrast rock (SPE10)}
-Table~1 compares the two outputs. On SPE10 test layers the pressure FNO is worse than the uniform-flow reference, and nine
-out of ten of its traced particles never reach the outlet. The stream-function FNO lowers the median flux error by a factor
-of about 14, with little spread across seeds (74 to 76\%, against 817 to 1427\% for the pressure FNO), and loses 3.6\% of particles. With a U-Net backbone the gap is
-larger: 3070\% for pressure against 59\% for the stream function. U-Net training is not deterministic on the GPU, so the three seeds were trained more than once and every run is reported: nine pressure runs range from 1170 to 4470\% and six stream-function runs from 48 to 65\%; the means are quoted.
+\textbf{SPE10.} The SPE10 model~\cite{spe10} has 85 layers of $220\times60$ cells. The upper 35 layers (Tarbert formation)
+are smoothly varying; the lower 50 (Upper Ness) are fluvial, with narrow high-permeability channels. From each layer we take
+three $60\times60$ windows of the $x$-permeability, starting at rows 10, 80 and 150, floor the permeability at $10^{-3}$\,mD,
+upsample by nearest-neighbour interpolation to $128\times128$ and normalise by the maximum of the window. The median window
+spans 6.6 decades of permeability (3.7 to 7.3; 4.9 in the upper and 6.8 in the lower formation). Training, validation and
+test windows come from different layers: layers 0 to 23 and 35 to 65 for training, 24 to 27 and 66 to 71 for validation, and
+28 to 34 and 72 to 84 for testing, so both formations appear in every split. Each split also contains a locally edited copy
+of every window, in which the permeability of a $16\times16$-cell patch at mid-length, placed on the band that carries the
+largest flow, is reduced tenfold. This gives 330 training, 60 validation and 120 test maps. Two further splits shift every
+layer index cyclically by 29 and 58, so that the training, validation and test layers all change. To vary the contrast
+without changing the geometry, the normalised windows are also replaced by $(\kappa/\kappa_{\max})^{\alpha}$ with
+$\alpha=0.25$ and $0.5$, which compresses the logarithmic range by the factor $\alpha$.
 
-\begin{center}\begin{tabular}{lccc}
+\textbf{Egg model.} The Egg model~\cite{egg} is an ensemble of channelised reservoir realisations. We use 64 windows of
+$128\times128$ cells, normalised by their maximum, whose permeability spans 1.4 to 2.4 decades. They are split by realisation
+into 44 training, 8 validation and 12 test windows, each with an edited copy built as for SPE10 (88, 16 and 24 maps).
+
+\textbf{Channel maps.} Synthetic maps contain permeable channels in a less permeable matrix, with a contrast of about one
+order of magnitude. Models are trained on straight and bent channels (240 maps) and validated on 60, and are tested on 48
+maps with bypass channels, a shape not seen in training. These maps also serve the local-edit study of
+Section~\ref{sec:res-edits}.
+
+\begin{table}[t]\centering
+\caption{Permeability data. Map counts include the edited copies where present.}\label{tab:data}
+{\footnotesize\setlength{\tabcolsep}{3pt}\begin{tabular}{lllr}
+\toprule
+Data set & Contrast (decades) & Split & Train / val / test maps\\
+\midrule
+PDEBench Darcy & about 1 & random & 900 / 100 / 200\\
+SPE10 windows & 3.7 to 7.3 (median 6.6) & by layer, three splits & 330 / 60 / 120\\
+SPE10, $\alpha=0.25,\,0.5$ & median 1.6 and 3.3 & original layer split & 330 / 60 / 120\\
+Egg model & 1.4 to 2.4 & by realisation & 88 / 16 / 24\\
+Channel maps & about 1 & by channel shape & 240 / 60 / 48\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Surrogate models}\label{sec:models}
+\subsection{Backbones}
+The FNO~\cite{fno} lifts the input to 48 channels, applies four Fourier layers that keep 12 modes in each direction, each
+followed by layer normalisation and a GELU activation, and projects back through a hidden layer of 128 units. The U-Net has
+four encoder and decoder levels with 32, 64, 128 and 256 channels, a 512-channel bottleneck, two $3\times3$ convolutions with
+group normalisation and GELU per block, and skip connections. Both take three input channels, $\log\kappa$ and the two cell
+coordinates. In the benchmark study of Section~\ref{sec:res-pdebench} the FNO has eight layers of width 64, and a
+DeepONet~\cite{deeponet} is included as a third architecture.
+
+\subsection{Pressure output}
+The pressure model predicts $u$ at the cell centres. Its flux is obtained exactly as for the reference, through
+Eq.~\eqref{eq:face} and the boundary formulas, so that a surrogate is judged on what an engineer would compute from its
+output. The flux therefore involves the product of the predicted pressure differences with the face permeability.
+
+\subsection{Stream-function output}
+The stream-function model predicts the normalised stream function on the cell corners and the total flow rate. With $y$ the
+vertical corner coordinate and $g$ the raw network output, the prediction is
+\begin{equation}
+\hat\phi=y+4y(1-y)\,g,\label{eq:phi}
+\end{equation}
+which equals 0 and 1 on the two walls for any $g$. For the FNO, $\log\kappa$ is first averaged from the cells to the corners,
+so that the network acts on the $(n+1)\times(n+1)$ corner grid. For the U-Net, the network acts on the cells and its output is
+averaged to the corners. A small extra head, a two-layer perceptron applied to the spatial mean of the deepest features,
+predicts the standardised logarithm of $Q$. The flux is $\hat Q$ times the discrete curl of $\hat\phi$
+(Section~\ref{sec:problem}), so it conserves mass exactly and its distribution over the map involves no multiplication by
+$\kappa$. Apart from these input and output layers, the two models of a comparison share the backbone, the data, the seeds and
+the number of epochs.
+
+\subsection{Losses and training}
+With $\|\cdot\|$ the Euclidean norm over all cells or faces of a map and $e(a,b)=\|a-b\|/\|b\|$ the relative error, the
+pressure model in the output comparison minimises
+\begin{equation}
+\mathcal L_u=e(\hat u,u)+0.5\,e(\hat{\boldsymbol q},\boldsymbol q),\label{eq:lu}
+\end{equation}
+and the stream-function model minimises
+\begin{equation}
+\mathcal L_\psi=e(\hat\phi,\phi)+0.5\,e(\nabla^\perp_h\hat\phi,\nabla^\perp_h\phi)+0.1\,\bigl(\hat z-z\bigr)^2,\label{eq:lpsi}
+\end{equation}
+where $\boldsymbol q$ collects all face fluxes, $\nabla^\perp_h$ is the discrete curl of Section~\ref{sec:problem}, so that
+$\nabla^\perp_h\phi=\boldsymbol q/Q$ is the flux normalised by the total flow, and $z$ is $\log Q$ standardised with the
+training mean and standard deviation. The flux term of the stream-function model therefore measures the distribution of the
+flow, and the total flow is learned through the last term. For the ablations of Section~\ref{sec:res-robust} the flux weight
+of the pressure model is raised to 5, the pressure term is removed, or the flux term of the stream-function model is removed.
+In the benchmark study the losses compared are the relative $L^2$ pressure loss, an $H^1$ loss that adds the error of the
+pressure gradient, a loss on the residual of the discrete equations, and a face-flux loss weighted by the permeability.
+
+In the output comparison all models are trained for 100 epochs with AdamW (learning rate $2\times10^{-3}$, weight decay
+$10^{-4}$), a cosine learning-rate schedule, batches of 8 maps and gradient clipping at norm 1. The checkpoint with the lowest
+median flux error on the validation maps is kept. Each configuration is trained with seeds 0, 1 and 2 on an NVIDIA T4 GPU,
+where one run takes 1 to 7 minutes. FNO training is deterministic in our set-up and repeat runs give identical results. U-Net
+training on the GPU is not (repeat runs with the same seed differ), so the U-Net on the original SPE10 split was trained
+more than once with the same seeds and every run is reported. In the benchmark study, models are trained for 30\,000 steps
+with batches of 16, a learning rate of $10^{-3}$, a relative $L^2$ loss plus the loss under test and symmetry augmentation, and
+the checkpoint with the lowest validation pressure error is kept.
+
+\section{Evaluation}\label{sec:metrics}
+\textbf{Field and flux errors.} The pressure error is $e(\hat u,u)$ per map. The flux error is $e(\hat{\boldsymbol
+q},\boldsymbol q)$ over all horizontal and vertical faces of a map, and we report its median over the test maps; with
+high-contrast maps the mean is dominated by a few maps. To separate the total flow from its distribution we also report the
+factor by which the predicted total flow is wrong, $\exp|\log(\hat Q/Q)|$, and the flux error after rescaling each predicted
+flux field to the exact total flow, which no surrogate could do at prediction time but which removes any advantage of the
+explicit $Q$ output.
+
+\textbf{Particle tracking.} Transport is measured with Pollock's semi-analytical method~\cite{pollock}, which follows each
+particle exactly through the velocity field that varies linearly within each cell between its face values. On each of the
+first 24 test maps of a set, 400 particles are released along the inlet in proportion to the inlet flux, with unit
+porosity. A particle is counted as lost if it does not reach the outlet within $4\times10^4$ cell crossings, because it is
+trapped in a stagnant region or leaves through the inlet. Such particles indicate a predicted flow field that is not
+connected from inlet to outlet in the way the true field is. We report the share of lost particles and the error of arrival
+times, such as the median arrival time $t_{50}$ and the time $t_{95}$ by which 95\% of the particles have arrived.
+
+\textbf{Reference fields.} As a simple baseline that involves no learning of the map, a uniform flow field with the
+geometric-mean total flow of the training maps is scored in the same way, together with the same field given the exact total
+flow of each test map. A surrogate that does not beat these fields has learned little about the distribution of the flow.
+
+\section{Results}\label{sec:results}
+\subsection{Pressure accuracy against flux accuracy at low contrast}\label{sec:res-pdebench}
+On the PDEBench maps, models trained with the standard relative $L^2$ pressure loss reach 0.17 to 0.26\% pressure error but
+11 to 15\% flux error and 8 to 13\% error in late arrival time (Fig.~\ref{fig:drop}). Over the 48 trained FNO and U-Net models the pressure and
+flux rankings agree only weakly (Kendall $\tau=0.26$), and the model that is best on pressure is 19th of 48 on flux. An $H^1$
+or equation-residual loss lowers the flux error to 2.4 to 4.2\%, and the permeability-weighted flux loss to 1.7 to 2.9\%,
+with 1.7 to 2.4\% error in late arrival time. DeepONet stays above 40\% flux error with every loss.
+
+How a derived quantity is computed also matters. From the same $L^2$-trained predictions the effective permeability has 8 to
+14\% error when computed from the flux through the outlet faces, but 0.2 to 0.7\% when computed from an interior
+cross-section or from the dissipated energy. The total flow is therefore nearly right while its distribution over the
+domain, and in particular near the outlet, is not. On maps from our own random-field generator the flux error grows to 36 to
+194\% with the $L^2$ loss, 16 to 22\% with the $H^1$ loss and 8 to 16\% with the flux loss. At this contrast, a flux-aware
+loss is an effective remedy.
+
+\begin{figure}[t]\centering
+\includegraphics[width=0.96\textwidth]{fig_drop.pdf}
+\caption{Low-contrast PDEBench maps. (a) Pressure error against flux error for each trained model. (b) Test errors by
+training loss.}\label{fig:drop}
+\end{figure}
+
+\subsection{Pressure and stream-function outputs on SPE10}\label{sec:res-spe10}
+Table~\ref{tab:main} and Fig.~\ref{fig:main} compare the two outputs on the SPE10 test layers. The pressure FNO has a median
+flux error of 1040\%, worse than the uniform-flow field (116\%), and 91\% of its traced particles never reach the outlet. The
+stream-function FNO lowers the median flux error to 75\%, by a factor of about 14, with little spread across seeds (74 to
+76\%, against 817 to 1427\% for the pressure FNO), and loses 3.6\% of the particles. With a U-Net backbone the gap is larger:
+3070\% for the pressure against 59\% for the stream function, with 97\% and 2.1\% of particles lost. The nine pressure U-Net
+runs range from 1170 to 4470\% and the six stream-function runs from 48 to 65\% (Fig.~\ref{fig:runs}); every pressure run is
+worse than every stream-function run by a factor of at least 17. The stream function also predicts the total flow better:
+the FNO total flow is wrong by a median factor of 1.4, against 4.8 for the pressure FNO.
+
+\begin{table}[t]\centering
+\caption{Pressure output against stream-function output with the same backbone on the original SPE10 split and on unseen
+channel shapes. Mean over three seeds (U-Net on SPE10: nine pressure and six stream-function runs). Uniform flow: uniform field at the
+geometric-mean training flow rate, and with the exact total flow in the rescaled row. Particle statistics use
+400 particles on each of the first 24 test maps. Channel models are trained on straight and bent channels and tested on bypass
+channels.}\label{tab:main}
+{\footnotesize\setlength{\tabcolsep}{3pt}\begin{tabular}{lccc}
 \toprule
 & Uniform flow & Pressure & Stream function\\
 \midrule
 SPE10, median flux error, FNO & 116\% & 1040\% & \textbf{75\%}\\
 SPE10, median flux error, U-Net & 116\% & 3070\% & \textbf{59\%}\\
-SPE10, same after rescaling to the exact total flow, FNO / U-Net & 86\% & 1040\% / 1230\% & 73\% / 39\%\\
+SPE10, rescaled to the exact total flow, FNO / U-Net & 86\% & 1040\% / 1230\% & 73\% / 39\%\\
 SPE10, total flow wrong by a factor of, FNO & 9.8 & 4.8 & \textbf{1.4}\\
-SPE10, particles that never reach the outlet, FNO / U-Net & 0\% & 91\% / 97\% & 3.6\% / 2.1\%\\
-Unseen channel shape, median flux error, FNO / U-Net & 86\% & \textbf{29\% / 18\%} & 34\% / 45\%\\
-Unseen channel shape, particles lost, FNO / U-Net & 0\% & 16\% / 1.9\% & 0.3\% / 0.04\%\\
-Unseen channel shape, arrival-time error (range over seeds), FNO & 556\% & 6 to 933\% & 12 to 15\%\\
+SPE10, particles lost, FNO / U-Net & 0\% & 91\% / 97\% & 3.6\% / 2.1\%\\
+Unseen channels, median flux error, FNO / U-Net & 86\% & \textbf{29\% / 18\%} & 34\% / 45\%\\
+Unseen channels, particles lost, FNO / U-Net & 0\% & 16\% / 1.9\% & 0.3\% / 0.04\%\\
+Unseen channels, arrival-time error (seed range), FNO & 556\% & 6 to 933\% & 12 to 15\%\\
 \bottomrule
-\end{tabular}\\[3pt]{\small Table 1. Pressure output against stream-function output with the same backbone, mean of three seeds
-unless stated (U-Net on SPE10: nine pressure runs and six stream-function runs). Particle statistics use 400 particles on each of the first 24 test maps. Channel models are trained on straight and bent channels and tested on bypass channels.}\end{center}
+\end{tabular}}
+\end{table}
 
-The pressure models are also inaccurate in pressure on this rock: the median relative $L^2$ error of the predicted pressure is 43 to 50\% for the FNO and 41 to 60\% for the U-Net. Because the flux is the pressure gradient multiplied by a permeability that spans five or more decades, errors of this size in the pressure can produce flux errors of the order reported here. The gap is not a matter of loss weighting. With ten times more weight on the flux term the pressure FNO stays at 1030\%, and
-trained on the flux loss alone it reaches 940\%. The stream-function FNO reaches 89\% with no flux term at all.
-The stream-function model has an explicit total-flow output and the pressure model does not, so we also rescale every
-prediction to the exact total flow. The mean pressure errors stay above 1000\% (1040\% FNO, 1230\% U-Net; single runs 220 to 2160\%), so the gap is not a
-total-flow effect. After rescaling, the stream-function error is 73\% for the FNO against 86\% for uniform flow, so for the
-FNO much of its gain comes from a better total flow; the U-Net reaches 39\% and also recovers much of the flow pattern.
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{fig_main.pdf}
+\caption{Main result. (a) Median flux error on SPE10 test layers, one marker per training run; open markers: pressure output,
+filled: stream function; dashed: uniform flow with the exact total flow. (b) Median flux error of the FNO against the share
+of the logarithmic permeability range retained, $\alpha$. (c) Share of traced particles that never reach the outlet on SPE10
+test maps.}\label{fig:main}
+\end{figure}
 
-To separate contrast from geometry we repeat the FNO comparison on the same SPE10 windows with the permeability replaced by
-$(\kappa/\kappa_{\max})^{\alpha}$, which compresses the log-permeability range by the factor $\alpha$ (Table~2). The
-stream function is better at every contrast, and the gap grows from a factor of 1.3 at $\alpha=0.25$ to 14 at full contrast.
+\begin{figure}[t]\centering
+\includegraphics[width=0.66\textwidth]{fig_variable.pdf}
+\caption{Median flux error on SPE10 test layers for every training run, including the loss ablations of
+Section~\ref{sec:res-robust}. Open markers: pressure output; filled: stream function; dashed: uniform flow at the mean
+training flow rate.}\label{fig:runs}
+\end{figure}
 
-\begin{center}\begin{tabular}{lcccc}
-\toprule
-$\alpha$ (share of the log-permeability range) & Uniform flow & Pressure & Stream function & Ratio\\
-\midrule
-0.25 & 54\% & 35\% & \textbf{26\%} & 1.3\\
-0.5 & 85\% & 115\% & \textbf{50\%} & 2.3\\
-1 (original SPE10) & 116\% & 1040\% & \textbf{75\%} & 14\\
-\bottomrule
-\end{tabular}\\[3pt]{\small Table 2. Median flux error of the FNO on SPE10 test layers against permeability contrast, mean of three seeds.}\end{center}
+\subsection{Why the pressure output fails on high-contrast rock}\label{sec:res-mechanism}
+The pressure models are not accurate in pressure either on this rock: the median relative error of the predicted pressure is
+43 to 50\% for the FNO and 41 to 60\% for the U-Net (the six U-Net runs for which it was recorded). The more important question is how a given field error becomes a flux
+error. To isolate this from training, we take the exact solutions on the 60 unedited SPE10 test windows, add a smooth random
+perturbation of prescribed relative size $\varepsilon$ to either the pressure or the normalised stream function, and compute
+the resulting flux error. The perturbation contains only the lowest eight Fourier modes in each direction and vanishes where
+the field is prescribed (the inlet and outlet for $u$, the walls for $\phi$), and three random draws are taken per window.
+The same is done for the contrast-compressed windows with $\alpha=0.25$ and $0.5$.
 
-\begin{center}\begin{tabular}{llrrr}
+The flux error grows linearly with $\varepsilon$ for both fields (Fig.~\ref{fig:sens}a), so each case is characterised by an
+amplification factor, the flux error divided by the field error. At 1\% field error the factor for the pressure is 37 at a median
+contrast of 1.7 decades, 99 at 3.3 decades and about 1960 at the full 6.6 decades of SPE10. A pressure field that is correct
+to 0.1\% therefore already gives about 200\% flux error on SPE10. For the stream function the factor is 19, 15 and 11 at the
+same contrasts and does not grow (Fig.~\ref{fig:sens}b). The stream-function flux is built here with the exact total flow,
+whereas a pressure error also changes the total flow. Rescaling each perturbed pressure flux to the exact total flow, for a
+like-for-like comparison, lowers its factor at full contrast to about 1360 at 1\% field error (and about 1870 at 0.1\%), while
+leaving the lower contrasts nearly unchanged (38 and 98), so the conclusion does not depend on the total flow.
+
+The reason follows from Eq.~\eqref{eq:face}. A pressure error enters the flux multiplied by the face permeability, so an
+error of a given size in a high-permeability path produces a flux error that is large compared with the flux in the rest of
+the map, and the contrast sets the ratio. The flow in the low-permeability regions is also small, so pressure errors there
+change the direction of the computed flux, which is how particles become trapped. A stream-function error enters the flux
+through differences of $\psi$ between neighbouring corners only, with no multiplication by $\kappa$, so its effect does not
+grow with the contrast, and the flux conserves mass whatever the error. The trained pressure models do far better than random
+perturbations of the same size would suggest, because their errors are correlated with the permeability, but they cannot
+escape the amplification. This also explains why changing the loss is not enough: the loss can reweight the flux error, but
+the output layer still fixes how pressure errors are converted into flux errors.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{fig_sensitivity.pdf}
+\caption{Flux error caused by a smooth error added to the exact field on SPE10 test windows, median over 60 windows and three
+draws. (a) Flux error against the relative field error, for the pressure (open) and the stream function (filled), at three
+contrasts. (b) Amplification factor, flux error divided by field error at 1\% field error, against the median permeability
+range of the windows; dashed: perturbed pressure flux rescaled to the exact total flow.}\label{fig:sens}
+\end{figure}
+
+%FIELDS
+
+\subsection{Robustness of the comparison}\label{sec:res-robust}
+\textbf{Loss weighting.} The gap is not a matter of loss design. With ten times more weight on the flux term the pressure FNO
+reaches 1030\%, and trained on the flux loss alone it reaches 940\%. The stream-function FNO trained with no flux term at all
+reaches 89\%, still more than ten times better than the mean of any pressure variant, although it loses 12 to 14\% of
+the particles, against 3 to 4\% with the flux term.
+
+\textbf{Total flow.} The stream-function model has an explicit total-flow output and the pressure model does not. After every
+prediction is rescaled to the exact total flow, the mean pressure errors stay above 1000\% (1040\% for the FNO and 1230\% for
+the U-Net; single runs 220 to 2160\%), so the gap is not a total-flow effect. After rescaling, the stream-function error is
+73\% for the FNO against 86\% for uniform flow, so much of the FNO's advantage over the uniform field comes from a better
+total flow, while the U-Net reaches 39\% and also captures much of the flow pattern.
+
+\textbf{Layer split.} Table~\ref{tab:splits} repeats the comparison on two further splits of the SPE10 layers. In each split
+the pressure output is worse than the stream function for both backbones, by a factor of 6 to 11 on the new splits, and it
+loses 98 to 100\% of the particles against 2 to 10\% for the stream function. The size of the pressure failure depends on the
+split, but the ranking does not. On the second split the FNO stream function is only 7 points below the exact-flow uniform
+field, so its advantage over that baseline varies with the split, whereas the ranking against the pressure output does not change.
+
+\begin{table}[t]\centering
+\caption{Median flux error on SPE10 test layers for the original split and two further splits, mean of three seeds (all
+repeat runs for the original U-Net split). The uniform field with the exact total flow gives 86\%, 82\% and 89\% on the
+three splits.}\label{tab:splits}
+\begin{tabular}{llrrr}
 \toprule
 Layer split & Model & Pressure & Stream function & Ratio\\
 \midrule
@@ -158,14 +410,42 @@ Original & U-Net & 3070\% & \textbf{59\%} & 52\\
 1 & U-Net & 378\% & \textbf{64\%} & 5.9\\
 2 & U-Net & 791\% & \textbf{75\%} & 10.6\\
 \bottomrule
-\end{tabular}\\[3pt]{\small Table 3. Median flux error on SPE10 test layers for the original layer split and two further splits, mean of three seeds (all repeat runs for the original U-Net split). The uniform field with the exact total flow gives 86\%, 82\% and 89\% on the three splits.}\end{center}
+\end{tabular}
+\end{table}
 
-The ranking does not depend on which layers are held out. In each split the pressure output is worse than the stream function
-with both models, by a factor of 6 to 11 on the new splits, and it loses 98 to 100\% of the particles against 2 to 10\% for the stream function. Each new split moves the
-test layers to a different part of the formation (the layer index is shifted cyclically by 29 and 58, so the train, validation and test layers all change). On the second split the FNO stream function is only 7 points below the exact-flow uniform field, so its advantage
-over that baseline varies with the split, whereas the gap to the pressure output does not.
+\subsection{Dependence on contrast}\label{sec:res-contrast}
+\textbf{Controlled contrast.} To separate contrast from geometry, the FNO comparison is repeated on the same SPE10 windows
+with compressed contrast (Table~\ref{tab:contrast}, Fig.~\ref{fig:main}b). The stream function is better at every contrast,
+and the ratio grows from 1.3 at $\alpha=0.25$ to 2.3 at $\alpha=0.5$ and 14 at full contrast. At $\alpha=0.25$ both outputs
+beat the uniform field, while at full contrast only the stream function does.
 
-\begin{center}\begin{tabular}{llrrr}
+\begin{table}[t]\centering
+\caption{Median flux error of the FNO on SPE10 test layers against permeability contrast, mean of three seeds.}\label{tab:contrast}
+\begin{tabular}{lcccc}
+\toprule
+$\alpha$ (share of the log-permeability range) & Uniform flow & Pressure & Stream function & Ratio\\
+\midrule
+0.25 & 54\% & 35\% & \textbf{26\%} & 1.3\\
+0.5 & 85\% & 115\% & \textbf{50\%} & 2.3\\
+1 (original SPE10) & 116\% & 1040\% & \textbf{75\%} & 14\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Second reservoir model.} On the Egg model, whose contrast of at most 2.4 decades is lower than that of SPE10, the
+stream function again gives the lower flux error with both backbones, by a factor of about 1.2, and loses almost no
+particles, while the pressure models lose 6 to 13\% (Table~\ref{tab:egg}). Models trained on SPE10 and applied to the Egg test
+maps without retraining keep the ranking (80 to 98\% against 146 to 162\%), and the pressure models lose 95 to 100\% of the
+particles, but both outputs transfer poorly. The transferred stream-function U-Net is barely better than a uniform field at
+the training flow rate (98 against 100\%), and its total flow is wrong by a median factor of 27 to 140 across seeds, against
+3 to 6 for the transferred FNOs. Rescaled to the exact total flow, the transferred stream-function models reach 34\% (FNO) and
+42\% (U-Net), below the 47\% of the uniform field given the same flow, so the flow pattern transfers better than the total
+flow.
+
+\begin{table}[t]\centering
+\caption{Median flux error on 24 test maps of the Egg model (12 held-out realisations, each with an edited copy), mean of
+three seeds; share of particles that never reach the outlet in brackets.}\label{tab:egg}
+{\footnotesize\setlength{\tabcolsep}{3pt}\begin{tabular}{llrrr}
 \toprule
 Egg test maps & Model & Pressure & Stream function & Uniform, exact flow\\
 \midrule
@@ -174,34 +454,32 @@ Trained on Egg & U-Net & 20\% (5.7\%) & \textbf{17\%} (0\%) & 47\%\\
 Trained on SPE10, no retraining & FNO & 146\% (95\%) & \textbf{80\%} (0\%) & 47\%\\
 Trained on SPE10, no retraining & U-Net & 162\% (100\%) & \textbf{98\%} (0.1\%) & 47\%\\
 \bottomrule
-\end{tabular}\\[3pt]{\small Table 4. Median flux error on 24 test maps from the Egg reservoir model (12 realisations held out, each with an edited copy), mean of three seeds; share of particles that never reach the outlet in brackets.}\end{center}
+\end{tabular}}
+\end{table}
 
-To test a second reservoir model we use 64 windows of the Egg model~\cite{egg}, a set of channelised realisations whose
-permeability spans about 2.4 decades, less than SPE10. The windows are split by realisation (44 for training, 8 for
-validation, 12 for testing). Trained on Egg, the stream function again gives the lower flux error with both backbones, by
-a factor of about 1.2, and loses almost no particles, while the pressure models lose 6 to 13\%. Models trained on SPE10 and applied to
-the Egg test maps without retraining show the same ranking (80 to 98\% against 146 to 162\%), and the pressure models lose 95
-to 100\% of particles. Transfer costs accuracy for both outputs, but the stream function degrades far less. Rescaled to the exact total
-flow, the transferred stream-function models reach 34\% (FNO) and 42\% (U-Net), below the 47\% of the uniform field given the same flow.
+\textbf{Low-contrast channels.} On the channel maps, with a contrast of about one decade and a channel shape not seen in
+training, the pressure output gives the lower flux error with both backbones (29 against 34\% for the FNO and 18 against
+45\% for the U-Net; Table~\ref{tab:main}). The stream function still loses almost no particles, and for the FNO its
+arrival-time error is 12 to 15\% on every seed, while the pressure FNO gives about 6\% on two seeds and 933\% on the third.
+At low contrast, therefore, the amplification of Section~\ref{sec:res-mechanism} is weak, and the pressure, a smoother field
+with simpler boundary conditions, is the easier output to learn.
 
-The benefit therefore depends on contrast. On the channel maps, where contrast is low, the pressure output gives the lower
-flux error with both backbones. The stream function still loses almost no particles, and for the FNO its arrival-time error
-is 12 to 15\% on every seed, while the pressure FNO gives about 6\% on two seeds and 933\% on the third.
-
-\begin{center}\includegraphics[width=0.66\textwidth]{fig_variable.pdf}\\
-{\small Figure 2. Median flux error on SPE10 test layers, one marker per training run (U-Net: nine pressure and six stream-function runs). Open: pressure output. Filled: stream
-function. Dashed: uniform flow at the mean training flow rate.}\end{center}
-
-\subsection{Secondary study: local edits of the permeability}
-In history matching and design, a geological model is edited locally and the flow must be updated. We built pairs of channel
+\subsection{Secondary study: local edits of the permeability}\label{sec:res-edits}
+In history matching and design a geological model is edited locally and the flow must be updated. We built pairs of channel
 maps that differ only in a small patch, where the edit diverts flow from one channel to another while the total flow stays
-the same, and asked two questions. First, does the predicted change of flux outside the edited patch match the true change?
-Second, is the edit represented inside the network? For the second question we take the network's internal features computed
-on the edited map, insert them into the run on the unedited map within the edited region, and measure how much of the true
-flux change this reproduces (score 1 means all of it, 0 none). We compare three training schemes: a flux loss on single maps,
-a loss on the predicted change between the paired maps, and the same plus a term that trains this feature insertion directly.
+nearly the same, and asked two questions. First, does the predicted change of flux outside the edited patch match the true
+change? Second, is the edit represented inside the network? For the second question the internal features computed on the
+edited map are inserted into the run on the unedited map within the edited region, and we measure how much of the true flux
+change this reproduces (score 1 means all of it, 0 none). Three training schemes are compared: a flux loss on single maps, a
+loss on the predicted change between the paired maps, and the same plus a term that trains this feature insertion directly.
+Models trained on the pressure loss alone serve as a reference.
 
-\begin{center}\begin{tabular}{lcccc}
+\begin{table}[t]\centering
+\caption{Feature-insertion score, mean of three seeds. The particle statistics in the text come from a repeat training of the
+same models on seen shapes and bypass channels (straight channels were trained only in that repeat). FNO training is
+deterministic and the repeat gives identical scores; U-Net training is not, and the repeat gives 0.87 and 0.08 on seen shapes
+and 0.34 and 0.04 on bypass channels for the two U-Net rows.}\label{tab:edits}
+{\footnotesize\setlength{\tabcolsep}{3pt}\begin{tabular}{lcccc}
 \toprule
 Training & Seen shapes & Unseen bent & Unseen bypass & Unseen straight\\
 \midrule
@@ -211,41 +489,120 @@ FNO, flux loss on single maps & 0.21 & 0.12 & 0.11 & 0.17\\
 U-Net, change loss and feature-insertion term & 0.88 & 0.35 & 0.27 & 0.60\\
 U-Net, change loss only & 0.10 & 0.05 & 0.06 & 0.17\\
 \bottomrule
-\end{tabular}\\[3pt]{\small Table 5. Feature-insertion score, mean of three seeds. The particle statistics in the text come from a repeat training of the same models on seen shapes and bypass channels (straight channels were trained only in that repeat). FNO training is deterministic and the repeat gives identical scores; U-Net training is not, and the repeat gives 0.87 and 0.08 on seen shapes and 0.34 and 0.04 on bypass channels for the two U-Net rows.}\end{center}
+\end{tabular}}
+\end{table}
 
-A high feature-insertion score appears only when that insertion is part of the training loss, so it is a trained property,
-not something the networks learn on their own; the predicted flux change itself is already accurate without it on seen
-shapes. The score weakens on unseen shapes, most on bent channels, and on bent and straight channels a control that inserts
-features from an unrelated map scores nearly as high. Particle tracking through these models loses under 2\% of particles on seen
-shapes for models trained on the change (up to 18\% for U-Nets trained on the pressure alone), but 21\% on unseen bypass channels for the FNO trained with the insertion term, and 60\% or more for models trained on the pressure alone (these
-are pressure-output models trained for this study, separate from those of Table~1). On the Egg reservoir model~\cite{egg}, a second
-public benchmark, the insertion score is about 0.05 without adaptation and 0.33 (FNO) and 0.29 (U-Net) after fine-tuning on
-24 maps, with flux errors of 31 to 49\%. As a classical baseline, two iterations of GMRES preconditioned with the LU
-factorisation of the unedited problem reproduce the flux change outside the edit with a score of 0.99, against 0.97 for the best surrogate
-(Figure 3b; this score measures the predicted change directly, not the feature insertion of Table~5).
+A high feature-insertion score appears only when the insertion is part of the training loss (Table~\ref{tab:edits}), so it is
+a trained property rather than something the networks learn on their own; the predicted flux change itself is already accurate
+without it on seen shapes. The score weakens on unseen shapes, most on bent channels, and on bent and straight channels a
+control that inserts features from an unrelated map scores nearly as high. Particle tracking through these models loses under
+2\% of particles on seen shapes for models trained on the change (up to 18\% for models trained on the pressure alone), but
+21\% on unseen bypass channels for the FNO trained with the insertion term, and 60\% or more for models trained on the pressure
+alone (these are pressure-output models trained for this study, separate from those of Table~\ref{tab:main}). On the Egg
+model the insertion score is about 0.05 without adaptation and 0.33 (FNO) and 0.29 (U-Net) after fine-tuning on 24 maps, with
+flux errors of 31 to 49\%. As a classical baseline, two iterations of GMRES preconditioned with the LU factorisation of the
+unedited problem reproduce the flux change outside the edit with a score of 0.99, against 0.97 for the best surrogate
+(Fig.~\ref{fig:edits}b; this score measures the predicted change directly, not the feature insertion of Table~\ref{tab:edits}).
 
-\begin{center}\includegraphics[width=0.84\textwidth]{fig_redistribution.pdf}\\
-{\small Figure 3. (a) Feature-insertion score by channel shape and training scheme. (b) Score for the flux change outside the
-edit, surrogates against classical solvers. (c) Transfer to the Egg model before and after fine-tuning. (d) Share of traced
-particles that never reach the outlet.}\end{center}
+\begin{figure}[t]\centering
+\includegraphics[width=0.84\textwidth]{fig_redistribution.pdf}
+\caption{Local edits. (a) Feature-insertion score by channel shape and training scheme. (b) Score for the flux change outside
+the edit, surrogates against classical solvers. (c) Transfer to the Egg model before and after fine-tuning. (d) Share of traced
+particles that never reach the outlet.}\label{fig:edits}
+\end{figure}
 
-\section{Conclusions and limitations}
-Pressure error alone is not a sufficient check of a Darcy surrogate: benchmarks should also report flux and transport errors
-and state how derived quantities such as the effective permeability are computed. Flux-aware losses work well at low
-contrast, but on high-contrast rock the choice of output variable has a larger effect than the loss changes we tested, and a
-stream-function output removes most of the very large flux errors of pressure-output models. Accurate flow on unseen geology
-remains an open problem.
+\section{Discussion}\label{sec:discussion}
+\textbf{What the output variable changes.} The two outputs differ in how the network's error reaches the flux. With a pressure
+output the flux is a product of predicted pressure differences and the face permeability, so the error is amplified by an
+amount that grows with contrast (Section~\ref{sec:res-mechanism}), and nothing prevents the predicted flux from violating
+mass conservation or reversing direction in low-permeability regions. With a stream-function output the flux is a
+difference of the predicted field, mass is conserved exactly, the wall conditions are imposed, and the amplification does
+not grow with contrast. On SPE10 these properties outweigh everything else we varied: the loss, the backbone and the layer
+split change the size of the pressure failure but not the ranking. On low-contrast maps the amplification is weak and the
+pressure output, which is smoother and has simpler boundary conditions, is the better choice. The crossover lies between the
+channel maps (about one decade), where pressure wins, and the compressed SPE10 windows with $\alpha=0.25$ (1.7 decades) and the
+Egg model (at most 2.4 decades), where the stream function is slightly better.
 
-The study is two-dimensional, steady and single-phase; in three dimensions the stream function would be replaced by a vector
-potential. All results use three seeds. The SPE10 output comparison covers two backbones and three layer splits, the other data sets use
-one split each, transport scores use the first 24 test maps of each set, and the particle test of the edit study uses 12 map pairs. The pressure model has no separate
-total-flow output, adjacent SPE10 layers are correlated, and the uniform-flow reference is a weak baseline, so stronger
-pressure baselines should be tested. We make no claim on the speed of the surrogates relative to classical solvers.
+\textbf{Practical recommendations.} Surrogates of Darcy flow should be evaluated on the quantities that will be used: the
+face flux, the total flow and transport measures such as arrival times and lost particles, besides the pressure. Derived
+quantities should be computed in a stated way, since the effective permeability read at the outlet face and at an interior
+section can differ by an order of magnitude in error. A simple reference field with the exact total flow should be reported,
+because on SPE10 a model that is far better than the pressure surrogate can still be close to it. On low-contrast media a
+flux-aware loss is an effective remedy; on high-contrast rock a conservative output should be preferred.
+
+\textbf{Three dimensions.} In three dimensions a divergence-free flux is the curl of a vector potential, which has more
+components than the pressure and requires a gauge condition, and its boundary conditions are less simple than the two wall
+values used here. Whether the advantage carries over at a reasonable cost is the main open question for practical use and is
+the next step of this work.
+
+\textbf{Limitations.} The study is two-dimensional, steady and single-phase. All configurations use three seeds; the SPE10
+output comparison covers two backbones and three layer splits, the other data sets use one split each, transport scores use
+the first 24 test maps of each set, and the particle test of the edit study uses 12 map pairs. Neighbouring SPE10 layers are
+correlated, so layer splits are not fully independent. The pressure model has no separate total-flow output, which we address
+only by rescaling to the exact flow. Its pressure error of 43 to 60\% on SPE10 also suggests that the pressure of
+high-contrast rock is itself hard to learn with these backbones; a total-flow head, per-map normalisation or a
+logarithmic pressure target could give a stronger pressure baseline and should be tested. The
+uniform-flow reference is a weak baseline, and we make no claim about the speed of the surrogates relative to classical
+solvers. The perturbation analysis uses smooth random errors, which are not the structured errors of trained networks; it
+explains the amplification, not the size of the trained errors.
+
+\section{Conclusions}\label{sec:conclusions}
+Pressure error alone is not a sufficient check of a neural-operator Darcy surrogate. At low contrast, models with 0.2\%
+pressure error have flux errors above 10\%, and flux-aware losses largely remove the gap. On the high-contrast SPE10 model
+the choice of output variable has a much larger effect than any loss we tested: predicting a stream function instead of the
+pressure lowers the median flux error from 1040\% to 75\% for an FNO and from 3070\% to 59\% for a U-Net, and nearly all traced
+particles reach the outlet instead of almost none. The ranking holds on three layer splits and on the Egg model, the gap grows
+with the contrast of the same rock, and a perturbation analysis traces it to an amplification of pressure errors by the
+permeability that reaches about 2000 on SPE10 but stays near 11 for the stream function. Accurate flow on unseen geology and
+the extension to three dimensions remain open.
 
 \backmatter
 \bmhead{Acknowledgements}
-Large language model assistants were used in this work to help write and check analysis code, to draft and edit text, and to audit numbers against stored results. All results were produced by code run by the authors, and the authors take responsibility for the content. \textbf{[Authors to confirm and edit this statement.]}
+Large language model assistants were used in this work to help write and check analysis code, to draft and edit text, and to
+audit numbers against stored results. All results were produced by code run by the authors, and the authors take
+responsibility for the content. \textbf{[Authors to confirm and edit this statement.]}
+
 \section*{Declarations}
-\textbf{Funding.} [To be completed.] \textbf{Competing interests.} The authors declare no competing interests. \textbf{Data and code availability.} Code and all result files will be released in a public repository on publication; SPE10 is publicly available~\cite{spe10}. \textbf{Author contributions.} [To be completed.]
+\textbf{Funding.} [To be completed.] \textbf{Competing interests.} The authors declare no competing interests.
+\textbf{Data and code availability.} Code and all result files will be released in a public repository on publication; the
+SPE10~\cite{spe10}, Egg~\cite{egg} and PDEBench~\cite{pdebench} data are publicly available. \textbf{Author contributions.}
+[To be completed.]
+
+\begin{appendices}
+\section{Results of every training run}\label{app:runs}
+Table~\ref{tab:allruns} lists the median flux error of every training run of the output comparison, in the order of the
+seeds. For the U-Net on the original SPE10 split, runs from three separate trainings (pressure) and two (stream function) with
+seeds 0, 1 and 2 are given.
+
+\begin{table}[h]\centering
+\caption{Median flux error (\%) of every training run.}\label{tab:allruns}
+\small
+{\footnotesize\setlength{\tabcolsep}{3pt}\begin{tabular}{llll}
+\toprule
+Data and backbone & Output & Runs (seeds 0, 1, 2) & Mean\\
+\midrule
+SPE10, FNO & pressure & 865, 817, 1427 & 1036\\
+& stream function & 75.9, 74.6, 73.9 & 74.8\\
+SPE10, U-Net & pressure & 2674, 4242, 4205; 2367, 4473, 1169; & 3069\\
+& & 2022, 4086, 2383 & \\
+& stream function & 62.4, 55.5, 48.0; 64.1, 57.6, 65.2 & 58.8\\
+SPE10 split 1, FNO & pressure / stream & 408, 352, 399 / 59.8, 63.8, 55.6 & 386 / 59.7\\
+SPE10 split 2, FNO & pressure / stream & 785, 884, 960 / 80.7, 82.3, 82.5 & 876 / 81.9\\
+SPE10 split 1, U-Net & pressure / stream & 382, 375, 376 / 68.7, 69.0, 54.5 & 378 / 64.1\\
+SPE10 split 2, U-Net & pressure / stream & 523, 839, 1012 / 75.6, 71.9, 76.3 & 791 / 74.6\\
+SPE10 $\alpha=0.25$, FNO & pressure / stream & 34.3, 34.5, 35.3 / 26.5, 25.9, 26.3 & 34.7 / 26.3\\
+SPE10 $\alpha=0.5$, FNO & pressure / stream & 108.8, 118.4, 117.5 / 49.9, 49.5, 49.8 & 114.9 / 49.7\\
+SPE10, FNO, flux weight 5 & pressure & 778, 1064, 1245 & 1029\\
+SPE10, FNO, flux loss only & pressure & 838, 1020, 961 & 940\\
+SPE10, FNO, no flux term & stream function & 89.0, 87.4, 91.1 & 89.2\\
+Egg, FNO & pressure / stream & 34.9, 34.0, 37.4 / 29.0, 28.8, 27.0 & 35.4 / 28.3\\
+Egg, U-Net & pressure / stream & 20.8, 20.6, 19.9 / 18.7, 15.1, 18.3 & 20.5 / 17.4\\
+Channels, FNO & pressure / stream & 30.3, 24.5, 31.1 / 34.7, 32.2, 34.6 & 28.7 / 33.8\\
+Channels, U-Net & pressure / stream & 19.3, 15.4, 20.3 / 43.0, 38.7, 54.2 & 18.3 / 45.3\\
+\bottomrule
+\end{tabular}}
+\end{table}
+\end{appendices}
+
 \bibliography{refs}
 \end{document}

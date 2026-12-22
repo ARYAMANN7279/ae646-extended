@@ -15,34 +15,28 @@
 {\fontsize{9}{10}\textit{$^*$Corresponding author: Aryamann Srivastava (aryamanns23@iitk.ac.in)}}
 \end{center}
 
-\textbf{Motivation.} Neural-operator surrogates for Darcy flow are ranked by pressure error $u$, yet applications need
-the flux $q=-\kappa\nabla u$: where the fluid goes and when it arrives.
+Neural-operator surrogates for steady Darcy flow are usually trained to predict the pressure $u$ and ranked by its error, yet
+applications need the flux $q=-\kappa\nabla u$: where the fluid goes and when it arrives. Benchmarks such as PDEBench~\cite{pdebench} train Fourier neural operators (FNO)~\cite{fno} and U-Nets to
+predict $u$ on low-contrast maps; conservative outputs exist~\cite{boon,clawno}. To our knowledge
+the output variable has not been compared in a controlled way on high-contrast rock, where multiplying a pressure
+gradient by $\kappa$ can amplify small errors.
 
-\textbf{Literature.} PDEBench~\cite{pdebench} trains Fourier neural operators (FNO)~\cite{fno} and U-Nets to predict $u$;
-flux-weighted losses and stream-function outputs have been proposed separately~\cite{boon,clawno}.
+We compare predicting the pressure with predicting a stream function $\psi$, whose discrete curl gives a flux that conserves
+mass exactly, using identical networks, data and training budget, and we vary the permeability contrast of the same rock. FNO
+and U-Net models (three seeds; repeat runs for the U-Net) are trained on $128\times128$ SPE10 reservoir windows~\cite{spe10}, whose permeability spans about six decades, against finite-volume solutions. We score the median
+flux error and trace 400 particles on 24 test maps.
 
-\textbf{Gap.} To our knowledge, the output variable has not been compared in a controlled way on high-contrast rock,
-where multiplying a pressure gradient by $\kappa$ amplifies errors.
-
-\textbf{Novelty.} With identical networks, data and training budget, we compare predicting the pressure with predicting a
-stream function $\psi$, and we vary the permeability contrast of the same rock.
-
-\textbf{Methodology.} FNO and U-Net models (three seeds, with repeat runs for the U-Net) are trained on $128\times128$ SPE10~\cite{spe10} windows against converged
-finite-volume solutions; we score median flux error, and trace 400 particles on 24 test maps.
-
-\textbf{Main result.} Predicting $\psi$ instead of $u$ lowers the median flux error from 1040\% to 75\% (FNO) and from
-3070\% to 59\% (U-Net), against 116\% for a uniform field (86\% with the exact flow) (Fig.~\ref{fig:main}a). The gain grows with contrast, from 1.3 to 14 times
-(Fig.~\ref{fig:main}b), and the share of particles that never reach the outlet falls from over 90\% to under 4\%
-(Fig.~\ref{fig:main}c). The ranking holds on two further layer splits (6 to 11 times) and on a second rock, the Egg model. On tenfold-contrast channels the pressure output is better.
-
-\textbf{Expected content of the full paper.} Pressure baselines with a total-flow
-output, loss ablations, transport metrics, and three-dimensional cases.
+Predicting $\psi$ instead of $u$ lowers the median flux error from 1040\% to 75\% (FNO) and from 3070\% to 59\% (U-Net),
+against 116\% for a uniform field (86\% with the exact flow; Fig.~\ref{fig:main}a). For the FNO the gain grows with contrast, from 1.3 to 14 times (Fig.~\ref{fig:main}b), and the share of
+particles that never reach the outlet falls from over 90\% to under 4\% (Fig.~\ref{fig:main}c). A perturbation analysis shows
+why: on SPE10 a pressure error is amplified 1400 to 2000 times in the flux, a stream-function error about 11 times.
+The ranking holds on two further layer splits (6 to 11 times) and on a second reservoir, the Egg model, while on tenfold-contrast
+channel maps the pressure output is better. The full paper adds a low-contrast benchmark study, loss ablations, a total-flow control and a study of local edits.
 
 \begin{figure}[h]
 \centering\includegraphics[width=\textwidth]{fig_main.pdf}
-\vspace{-8pt}\caption{\small One marker per training run (open: pressure output, filled: stream function). (a) Median flux error on SPE10 test layers.
-(b) FNO with the log-permeability range compressed to the stated share (labels: pressure/stream-function ratio).
-(c) Share of traced particles that never reach the outlet. Dashed: uniform field with the exact total flow.}
+\vspace{-8pt}\caption{\small One marker per run (open: pressure, filled: stream function). (a) Median flux error on SPE10 test layers.
+(b) FNO with compressed log-permeability range (labels: error ratio). (c) Particles that never reach the outlet. Dashed: uniform field with exact flow.}
 \label{fig:main}
 \end{figure}
 \vspace{-0.45cm}
