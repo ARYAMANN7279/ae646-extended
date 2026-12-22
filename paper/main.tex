@@ -179,10 +179,10 @@ Trained on SPE10, no retraining & U-Net & 162\% (100\%) & \textbf{98\%} (0.1\%) 
 To test a second reservoir model we use 64 windows of the Egg model~\cite{egg}, a set of channelised realisations whose
 permeability spans about 2.4 decades, less than SPE10. The windows are split by realisation (44 for training, 8 for
 validation, 12 for testing). Trained on Egg, the stream function again gives the lower flux error with both backbones, by
-a factor of about 1.2, and loses no particles, while the pressure models lose 6 to 13\%. Models trained on SPE10 and applied to
+a factor of about 1.2, and loses almost no particles, while the pressure models lose 6 to 13\%. Models trained on SPE10 and applied to
 the Egg test maps without retraining show the same ranking (80 to 98\% against 146 to 162\%), and the pressure models lose 95
-to 100\% of particles. Neither transferred model beats the uniform field with the exact total flow (47\%), so transfer
-between the two rock types needs retraining, but the stream-function output degrades far less.
+to 100\% of particles. Transfer costs accuracy for both outputs, but the stream function degrades far less. Rescaled to the exact total
+flow, the transferred stream-function models reach 34\% (FNO) and 42\% (U-Net), below the 47\% of the uniform field given the same flow.
 
 The benefit therefore depends on contrast. On the channel maps, where contrast is low, the pressure output gives the lower
 flux error with both backbones. The stream function still loses almost no particles, and for the FNO its arrival-time error
@@ -211,7 +211,7 @@ FNO, flux loss on single maps & 0.21 & 0.12 & 0.11 & 0.17\\
 U-Net, change loss and feature-insertion term & 0.88 & 0.35 & 0.27 & 0.60\\
 U-Net, change loss only & 0.10 & 0.05 & 0.06 & 0.17\\
 \bottomrule
-\end{tabular}\\[3pt]{\small Table 5. Feature-insertion score, mean of three seeds.}\end{center}
+\end{tabular}\\[3pt]{\small Table 5. Feature-insertion score, mean of three seeds. The particle statistics in the text come from a repeat training of the same models on seen shapes and bypass channels (straight channels were trained only in that repeat). FNO training is deterministic and the repeat gives identical scores; U-Net training is not, and the repeat gives 0.87 and 0.08 on seen shapes and 0.34 and 0.04 on bypass channels for the two U-Net rows.}\end{center}
 
 A high feature-insertion score appears only when that insertion is part of the training loss, so it is a trained property,
 not something the networks learn on their own; the predicted flux change itself is already accurate without it on seen
