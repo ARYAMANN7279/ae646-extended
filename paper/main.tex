@@ -10,20 +10,17 @@
 \affil*[1]{\orgdiv{Department of Aerospace Engineering}, \orgname{Indian Institute of Technology Kanpur}, \country{India}}
 
 \abstract{Neural-operator surrogates for steady Darcy flow are usually trained to predict the pressure and ranked by its
-error, although applications in groundwater and reservoir engineering need the flux and the paths and arrival times of
-transported fluid. We study how the predicted variable affects flux and transport accuracy. On low-contrast benchmark maps,
-models with 0.2\% pressure error have 11 to 15\% flux error, and flux-aware losses remove most of this gap. On
-two-dimensional windows of the SPE10 reservoir model, whose permeability spans about six decades, the choice of output
-matters far more than the loss. With the same networks, data and training budget, predicting a stream function, whose
-discrete curl gives a mass-conserving flux, instead of the pressure lowers the median flux error from 1040\% to 75\% for a
-Fourier neural operator and from 3070\% to 59\% for a U-Net, and the share of traced particles that never reach the outlet
-falls from over 90\% to under 4\%. Re-weighting the loss does not close the gap, the ranking holds on three different
-splits of the reservoir layers and on a second reservoir model, and the gap grows with the permeability contrast of the same
-rock. A perturbation analysis points to the cause: on SPE10 a smooth pressure error is amplified 1400 to 2000 times in the flux,
-while a stream-function error of the same size is amplified about 11 times, a factor that does not grow with contrast. On low-contrast
-channel maps the pressure output remains the better choice. We conclude that Darcy surrogates should be evaluated on the
-flux, and that on high-contrast rock a stream-function output should be preferred.}
-\keywords{neural operators, Darcy flow, stream function, flux error, SPE10, surrogate modelling, particle tracking}
+error, although applications need the flux and the paths of transported fluid. We compare predicting the
+pressure with predicting a stream function, whose discrete curl gives a flux that conserves mass exactly, using the same
+networks, data and training budget. On low-contrast benchmark maps, models with 0.2\% pressure error have 11 to 15\% flux
+error. On windows of the SPE10 reservoir model, whose permeability spans about six decades, the stream-function output lowers
+the median flux error from 1040\% to 75\% for a Fourier neural operator and from 3070\% to 59\% for a U-Net, and the share of
+traced particles that never reach the outlet falls from over 90\% to under 4\%. The ranking survives loss re-weighting, three
+splits of the reservoir layers and a second reservoir model, and the gap grows with permeability contrast. A perturbation
+analysis explains why: a smooth pressure error is amplified 1400 to 2000 times in the flux, a stream-function error about 11
+times. On low-contrast channel maps the pressure output remains better. Darcy surrogates should be evaluated on the
+flux, and a stream-function output is preferred on high-contrast rock.}
+\keywords{neural operators, Darcy flow, stream function, flux error, SPE10, particle tracking}
 \maketitle
 
 \section{Introduction}\label{sec:intro}
@@ -574,7 +571,7 @@ Large language model assistants were used in this work to help write and check a
 audit numbers against stored results. All results were produced by code run by the authors, and the authors take
 responsibility for the content. \textbf{[Authors to confirm and edit this statement.]}
 
-\section*{Declarations}
+\section*{Statements and Declarations}
 \textbf{Funding.} [To be completed.] \textbf{Competing interests.} The authors declare no competing interests.
 \textbf{Data and code availability.} Code and all result files will be released in a public repository on publication; the
 SPE10~\cite{spe10}, Egg~\cite{egg} and PDEBench~\cite{pdebench} data are publicly available. \textbf{Author contributions.}
