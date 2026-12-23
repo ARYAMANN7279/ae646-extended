@@ -32,5 +32,5 @@ ax.tick_params(axis="x", labelsize=7.5)
 ax.set_xlabel("Median face-flux error (%), log scale", fontsize=7.5)
 for s in ("top", "right"): ax.spines[s].set_visible(False)
 fig.tight_layout()
-for out in (here / "fig_variable.pdf", here.parent / "writeup/major_results/fig_variable.pdf", here.parent / "paper/fig_variable.pdf"):  # every copy the documents include
+for out in (here / "fig_variable.pdf", here.parent / "paper/fig_variable.pdf"):  # every copy the documents include
     fig.savefig(out, metadata={"CreationDate": None})

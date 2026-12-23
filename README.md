@@ -17,8 +17,8 @@ and how good are the PDEBench Darcy labels themselves?
 - Effective permeability depends on the readout: for the same L2 predictions, the outlet column gives 8 to 14% error and an
   interior section or dissipated energy gives below 0.6% (`src/score_readout_runs.py`, `results/drop/readout_seeds.json`).
   Earlier outlet-based keff results were a boundary artefact and are not used.
-- Final ERCOFTAC abstract: `abstract/srivastava_aryamann_main.pdf`; major results: `writeup/major_results/`.
-- The exact files submitted on 17 Dec 2026: `submitted/`.
+- ERCOFTAC abstract: `abstract/srivastava_aryamann_main.pdf`. Full paper (FTaC format, also on Overleaf): `paper/main.pdf`.
+- Earlier abstract and major-results versions were removed on 23 Dec 2026; recover them from commit 27335fa if needed.
 
 ## Flow redistribution study (`src/redistribution/`)
 
@@ -105,7 +105,6 @@ to 128; models trained on the synthetic benchmark only; forward-swap score and f
 The same pattern as SPE10: nothing transfers zero-shot, and adapting recovers a moderate swap score only with the swap
 term. Flux errors stay above 30% on this data.
 
-Summary figure: `writeup/fig_redistribution.pdf` (a: swap score by shape, b: classical vs models, c: Egg data, d: tracer particles lost).
 
 **Step-by-step edits** (each edit applied on top of the earlier ones; exact reuse keeps every edited cell; all solutions pass
 the accuracy check; time as a multiple of warm-started GMRES, local CPU, one thread)
@@ -172,8 +171,8 @@ bypass channel: 18% (pressure) against 45% (stream function) flux error, particl
 
 `data/` is git-ignored and regenerable.
 
-## Full paper (first draft, 21 Dec 2026)
-`paper/` holds the Flow, Turbulence and Combustion (Springer Nature `sn-jnl`) draft built from the major results; `paper_ftac_overleaf.zip` is the same project ready to upload to Overleaf. The LLM-use acknowledgement is a placeholder for the authors to confirm.
+## Full paper (23 Dec 2026)
+`paper/` holds the Flow, Turbulence and Combustion (Springer Nature `sn-jnl`) paper, 16 pages, kept in sync with the Overleaf project.
 
 ## Additional SPE10 layer splits (21 Dec 2026)
 Two further layer splits (cyclic shift of 29 and 58 layers), three seeds each, FNO and U-Net: pressure 350-1010% vs stream function 55-83% flux error; ratio 6 to 11. Results in results/redistribution/verified/dual_spe10_split{1,2}_{fno,unet}.json.
