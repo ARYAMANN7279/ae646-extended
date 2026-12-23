@@ -24,7 +24,7 @@ for i, (k, _) in enumerate(rows):
     ax.annotate(f"{float(f'{mv:.3g}'):g}%" if mv >= 100 else f"{mv:.0f}%", (max(v), i), xytext=(8, 0), textcoords="offset points", va="center", fontsize=7)
 ax.axvline(uni, color="0.5", ls="--", lw=0.8)
 ax.axhline(2.5, color="0.8", lw=0.6)
-ax.text(uni * 1.06, 0.5, "uniform\nflow", fontsize=6.5, color="0.35", va="center")
+ax.text(uni * 1.06, 0.5, "uniform flow,\ntraining rate", fontsize=6.5, color="0.35", va="center")
 ax.set_xscale("log"); ax.set_xlim(40, 9000)
 ax.set_xticks([50, 100, 300, 1000, 3000]); ax.set_xticklabels(["50", "100", "300", "1000", "3000"]); ax.minorticks_off()
 ax.set_yticks(range(len(rows)), [r[1] for r in rows], fontsize=7.5); ax.invert_yaxis()

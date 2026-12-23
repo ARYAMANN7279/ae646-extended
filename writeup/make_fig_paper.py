@@ -39,7 +39,7 @@ def fig_setup():
               (psi / Q, "(c) stream function $\\psi/Q$", "Greys"), (np.log10(s / s.max() + 1e-12), "(d) $\\log_{10}|q|/|q|_{\\max}$", "magma")]
     for a, (f, t, cm) in zip(ax, panels):
         vmin = max(f.min(), -6) if "q|" in t else None
-        im = a.imshow(f, origin="lower", cmap=cm, vmin=vmin, vmax=(1.6 if "stream" in t else None), extent=(0, 1, 0, 1))
+        im = a.imshow(f, origin="lower", cmap=cm, vmin=vmin, vmax=(1.0 if "stream" in t else None), extent=(0, 1, 0, 1))
         if "stream" in t:
             a.contour(np.linspace(0, 1, f.shape[1]), np.linspace(0, 1, f.shape[0]), f, levels=np.linspace(0.05, 0.95, 10), colors="k", linewidths=0.4)
         a.set_title(t, fontsize=7); a.set_xticks([]); a.set_yticks([])
