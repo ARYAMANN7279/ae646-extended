@@ -74,24 +74,26 @@ def fig_sensitivity():
     fig.tight_layout(pad=0.3); fig.savefig(out / "fig_sensitivity.pdf", metadata={"Creator": None, "Producer": None}); plt.close(fig)
 
 
-def fig_fields(pred_dir, maps=(0, 1)):
+def fig_fields(pred_dir, maps=(7, 43)):
     P = np.load(pred_dir / "pred_spe10_pressure_s0.npz"); S = np.load(pred_dir / "pred_spe10_stream_s0.npz")
-    fig, ax = plt.subplots(len(maps), 4, figsize=(6.3, 1.6 * len(maps) + 0.2))
+    fig, ax = plt.subplots(len(maps), 4, figsize=(6.3, 1.75 * len(maps) + 0.3), gridspec_kw={"wspace": 0.08, "hspace": 0.35})
     for row, i in enumerate(maps):
         st = cell_speed(P["qx_true"][i], P["qy_true"][i]); top = st.max()
         sp = cell_speed(P["qx"][i], P["qy"][i]); ss = cell_speed(S["qx"][i], S["qy"][i])
-        err = lambda qx, qy: 100 * np.linalg.norm(np.r_[qx.ravel() - P["qx_true"][i].ravel(), qy.ravel() - P["qy_true"][i].ravel()]) / np.linalg.norm(np.r_[P["qx_true"][i].ravel(), P["qy_true"][i].ravel()])
-        f = lambda s: np.log10(np.maximum(s / top, 1e-5))
-        cols = [(np.log10(P["k"][i]), "$\\log_{10}\\kappa$", "viridis", None),
-                (f(st), "reference $\\log_{10}|q|$", "magma", (-5, 0)),
-                (f(sp), f"pressure output ({err(P['qx'][i], P['qy'][i]):.0f}%)", "magma", (-5, 0)),
-                (f(ss), f"stream-function output ({err(S['qx'][i], S['qy'][i]):.0f}%)", "magma", (-5, 0))]
-        for a, (fld, t, cm, lim) in zip(ax[row], cols):
-            im = a.imshow(fld, origin="lower", cmap=cm, vmin=None if lim is None else lim[0], vmax=None if lim is None else lim[1])
+        ref = np.r_[P["qx_true"][i].ravel(), P["qy_true"][i].ravel()]
+        err = lambda Z: 100 * np.linalg.norm(np.r_[Z["qx"][i].ravel(), Z["qy"][i].ravel()] - ref) / np.linalg.norm(ref)
+        f = lambda s: np.log10(np.maximum(s / top, 1e-4))
+        lk = np.log10(P["k"][i]); lk = lk - lk.max()
+        cols = [(lk, "$\\log_{10}(\\kappa/\\kappa_{\\max})$", "viridis"),
+                (f(st), "reference $\\log_{10}|q|$", "magma"),
+                (f(sp), f"pressure output\nflux error {err(P):.0f}%", "magma"),
+                (f(ss), f"stream-function output\nflux error {err(S):.0f}%", "magma")]
+        for j, (a, (fld, t, cm)) in enumerate(zip(ax[row], cols)):
+            im = a.imshow(fld, origin="lower", cmap=cm, vmin=(-7 if j == 0 else -4), vmax=0)
             a.set_title(t, fontsize=6.5); a.set_xticks([]); a.set_yticks([])
-            if row == 0 and a in (ax[row][0], ax[row][3]):
-                pass
-        fig.colorbar(im, ax=ax[row].tolist(), fraction=0.012, pad=0.01).ax.tick_params(labelsize=5.5)
+            if j == 0: k_im = im
+        fig.colorbar(k_im, ax=ax[row][0], fraction=0.046, pad=0.02).ax.tick_params(labelsize=5.5)
+        fig.colorbar(im, ax=ax[row][1:].tolist(), fraction=0.015, pad=0.01).ax.tick_params(labelsize=5.5)
     fig.savefig(out / "fig_fields.pdf", bbox_inches="tight", metadata={"Creator": None, "Producer": None}); plt.close(fig)
 
 

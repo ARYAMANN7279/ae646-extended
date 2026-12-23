@@ -375,7 +375,19 @@ contrasts. (b) Amplification factor, flux error divided by field error at 1\% fi
 range of the windows; dashed: perturbed pressure flux rescaled to the exact total flow.}\label{fig:sens}
 \end{figure}
 
-%FIELDS
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{fig_fields.pdf}
+\caption{Predicted flux on two SPE10 test windows, FNO. Top: upper-formation window (permeability range 4.8 decades). Bottom:
+lower-formation window (6.6 decades). Columns: permeability, reference flux magnitude, flux from the pressure output, flux from
+the stream-function output; flux magnitudes are scaled by the reference maximum. Titles give the flux error of each window.}\label{fig:fields}
+\end{figure}
+
+Figure~\ref{fig:fields} shows what these numbers mean on single windows, from a repeat of the seed-0 FNO pair trained on a CPU
+(median test flux error 1317\% for pressure and 74\% for the stream function, against 865\% and 76\% for the same seed on the
+GPU). On the lower-formation window the pressure output sends large flux through the low-permeability blocks, where the reference
+flux is four decades smaller; the stream-function output keeps the flow in the channels but smooths their fine structure. The
+pressure error is much smaller on the upper-formation window, which has two decades less contrast, in line with the trend of
+Table~\ref{tab:contrast}.
 
 \subsection{Robustness of the comparison}\label{sec:res-robust}
 \textbf{Loss weighting.} The gap is not a matter of loss design. With ten times more weight on the flux term the pressure FNO
@@ -481,12 +493,12 @@ deterministic and the repeat gives identical scores; U-Net training is not, and 
 and 0.34 and 0.04 on bypass channels for the two U-Net rows.}\label{tab:edits}
 {\footnotesize\setlength{\tabcolsep}{3pt}\begin{tabular}{lcccc}
 \toprule
-Training & Seen shapes & Unseen bent & Unseen bypass & Unseen straight\\
+Training & Seen & Unseen bent & Unseen bypass & Unseen straight\\
 \midrule
-FNO, change loss and feature-insertion term & 0.96 & 0.31 & 0.62 & 0.83\\
+FNO, change loss + insertion term & 0.96 & 0.31 & 0.62 & 0.83\\
 FNO, change loss only & 0.19 & 0.10 & 0.15 & 0.18\\
 FNO, flux loss on single maps & 0.21 & 0.12 & 0.11 & 0.17\\
-U-Net, change loss and feature-insertion term & 0.88 & 0.35 & 0.27 & 0.60\\
+U-Net, change loss + insertion term & 0.88 & 0.35 & 0.27 & 0.60\\
 U-Net, change loss only & 0.10 & 0.05 & 0.06 & 0.17\\
 \bottomrule
 \end{tabular}}
