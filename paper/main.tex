@@ -36,19 +36,15 @@ $L^2$ error of $u$~\cite{fno,pdebench}. Applications use different quantities. T
 $\boldsymbol q=-\kappa\nabla u$: the total flow through the domain, its distribution over the formation, the paths that
 carry it, and the time a tracer or a displacement front takes to arrive. These quantities depend on the gradient of the
 pressure multiplied by a permeability that may vary over several orders of magnitude, so a small pressure error can become a
-large flux error. Several groups have built conservation into network outputs~\cite{richterpowell,clawno,boon}, but these
+large flux error, and the same error is carried into every scalar transported by the flow. Several groups have built conservation into network outputs~\cite{richterpowell,clawno,boon}, but these
 studies do not test, with the networks, data and training budget held fixed, whether the choice between a pressure and a
 conservative output changes the accuracy of the flux on realistic high-contrast rock. Public benchmarks also use
 low-contrast synthetic maps, so the effect of contrast has not been measured.
 
-This paper addresses that gap. We first show on the low-contrast PDEBench Darcy maps that pressure accuracy is not a
-sufficient check of flux accuracy, and that flux-aware losses help there. We then compare two outputs on the SPE10 reservoir
-model~\cite{spe10}: the pressure, from which the flux follows through the finite-volume face formula, and a stream function,
-whose discrete curl gives a flux that conserves mass exactly and involves no multiplication by the permeability. Everything
-else is held fixed. The comparison is repeated for two backbones, three splits of the reservoir layers, a controlled range of
-contrast, a second reservoir model and synthetic channel maps, and it is scored on the flux, on the total flow and by
-particle tracking. A perturbation analysis then explains why the pressure output fails on high-contrast rock. A secondary
-study examines local edits of the permeability, a common operation in history matching.
+This paper addresses that gap. We compare two outputs on the SPE10 reservoir model~\cite{spe10} with everything else
+held fixed: the pressure, from which the flux follows through the finite-volume face formula, and a stream function, whose
+discrete curl gives a flux that conserves mass exactly and involves no multiplication by the permeability. A low-contrast
+benchmark study, a controlled variation of contrast and a perturbation analysis place the comparison in context.
 
 The main contributions are:
 \begin{enumerate}\setlength{\itemsep}{1pt}
@@ -63,11 +59,6 @@ pressure, reaching 1400 to 2000 on SPE10, but not for the stream function.
 \item Practical guidance: report flux and transport errors alongside the pressure error, state how derived quantities are
 computed, and prefer a conservative output on high-contrast media.
 \end{enumerate}
-
-Section~\ref{sec:related} reviews related work, Section~\ref{sec:problem} states the flow problem and its discretisation,
-Section~\ref{sec:data} describes the data, Section~\ref{sec:models} the surrogates and their training, and
-Section~\ref{sec:metrics} the evaluation. Results are given in Section~\ref{sec:results} and discussed in
-Section~\ref{sec:discussion}, and Section~\ref{sec:conclusions} concludes.
 
 \section{Related work}\label{sec:related}
 \textbf{Neural operators for Darcy flow.} The Fourier neural operator~\cite{fno} learns a map between function spaces by
@@ -164,7 +155,7 @@ spans 6.6 decades of permeability (3.7 to 7.3; 4.9 in the upper and 6.8 in the l
 test windows come from different layers: layers 0 to 23 and 35 to 65 for training, 24 to 27 and 66 to 71 for validation, and
 28 to 34 and 72 to 84 for testing, so both formations appear in every split. Each split also contains a locally edited copy
 of every window, in which the permeability of a $16\times16$-cell patch at mid-length, placed on the band that carries the
-largest flow, is reduced tenfold. This gives 330 training, 60 validation and 120 test maps. Two further splits shift every
+largest flow, is reduced tenfold, so that the test set also contains maps whose main flow path is partly blocked. This gives 330 training, 60 validation and 120 test maps. Two further splits shift every
 layer index cyclically by 29 and 58, so that the training, validation and test layers all change. To vary the contrast
 without changing the geometry, the normalised windows are also replaced by $(\kappa/\kappa_{\max})^{\alpha}$ with
 $\alpha=0.25$ and $0.5$, which compresses the logarithmic range by the factor $\alpha$.
@@ -175,8 +166,7 @@ into 44 training, 8 validation and 12 test windows, each with an edited copy bui
 
 \textbf{Channel maps.} Synthetic maps contain permeable channels in a less permeable matrix, with a contrast of about one
 order of magnitude. Models are trained on straight and bent channels (240 maps) and validated on 60, and are tested on 48
-maps with bypass channels, a shape not seen in training. These maps also serve the local-edit study of
-Section~\ref{sec:res-edits}.
+maps with bypass channels, a shape not seen in training.
 
 \begin{table}[t]\centering
 \caption{Permeability data. Map counts include the edited copies where present.}\label{tab:data}
@@ -473,64 +463,19 @@ arrival-time error is 12 to 15\% on every seed, while the pressure FNO gives abo
 At low contrast, therefore, the amplification of Section~\ref{sec:res-mechanism} is weak, and the pressure, a smoother field
 with simpler boundary conditions, is the easier output to learn.
 
-\subsection{Secondary study: local edits of the permeability}\label{sec:res-edits}
-In history matching and design a geological model is edited locally and the flow must be updated. We built pairs of channel
-maps that differ only in a small patch, where the edit diverts flow from one channel to another while the total flow stays
-nearly the same, and asked two questions. First, does the predicted change of flux outside the edited patch match the true
-change? Second, is the edit represented inside the network? For the second question the internal features computed on the
-edited map are inserted into the run on the unedited map within the edited region, and we measure how much of the true flux
-change this reproduces (score 1 means all of it, 0 none). Three training schemes are compared: a flux loss on single maps, a
-loss on the predicted change between the paired maps, and the same plus a term that trains this feature insertion directly.
-Models trained on the pressure loss alone serve as a reference.
-
-\begin{table}[t]\centering
-\caption{Feature-insertion score, mean of three seeds. The particle statistics in the text come from a repeat training of the
-same models on seen shapes and bypass channels (straight channels were trained only in that repeat). FNO training is
-deterministic and the repeat gives identical scores; U-Net training is not, and the repeat gives 0.87 and 0.08 on seen shapes
-and 0.34 and 0.04 on bypass channels for the two U-Net rows.}\label{tab:edits}
-{\footnotesize\setlength{\tabcolsep}{3pt}\begin{tabular}{lcccc}
-\toprule
-Training & Seen & Unseen bent & Unseen bypass & Unseen straight\\
-\midrule
-FNO, change loss + insertion term & 0.96 & 0.31 & 0.62 & 0.83\\
-FNO, change loss only & 0.19 & 0.10 & 0.15 & 0.18\\
-FNO, flux loss on single maps & 0.21 & 0.12 & 0.11 & 0.17\\
-U-Net, change loss + insertion term & 0.88 & 0.35 & 0.27 & 0.60\\
-U-Net, change loss only & 0.10 & 0.05 & 0.06 & 0.17\\
-\bottomrule
-\end{tabular}}
-\end{table}
-
-A high feature-insertion score appears only when the insertion is part of the training loss (Table~\ref{tab:edits}), so it is
-a trained property rather than something the networks learn on their own; the predicted flux change itself is already accurate
-without it on seen shapes. The score weakens on unseen shapes, most on bent channels, and on bent and straight channels a
-control that inserts features from an unrelated map scores nearly as high. Particle tracking through these models loses under
-2\% of particles on seen shapes for models trained on the change (up to 18\% for models trained on the pressure alone), but
-21\% on unseen bypass channels for the FNO trained with the insertion term, and 60\% or more for models trained on the pressure
-alone (these are pressure-output models trained for this study, separate from those of Table~\ref{tab:main}). On the Egg
-model the insertion score is about 0.05 without adaptation and 0.33 (FNO) and 0.29 (U-Net) after fine-tuning on 24 maps, with
-flux errors of 31 to 49\%. As a classical baseline, two iterations of the generalised minimal residual method (GMRES), preconditioned with the lower-upper (LU) factorisation of the
-unedited problem reproduce the flux change outside the edit with a score of 0.99, against 0.97 for the best surrogate
-(Fig.~\ref{fig:edits}b; this score measures the predicted change directly, not the feature insertion of Table~\ref{tab:edits}).
-
-\begin{figure}[t]\centering
-\includegraphics[width=0.84\textwidth]{fig_redistribution.pdf}
-\caption{Local edits. (a) Feature-insertion score by channel shape and training scheme. (b) Score for the flux change outside
-the edit, surrogates against classical solvers. (c) Transfer to the Egg model before and after fine-tuning. (d) Share of traced
-particles that never reach the outlet.}\label{fig:edits}
-\end{figure}
-
 \section{Discussion}\label{sec:discussion}
-\textbf{What the output variable changes.} The two outputs differ in how the network's error reaches the flux. With a pressure
-output the flux is a product of predicted pressure differences and the face permeability, so the error is amplified by an
-amount that grows with contrast (Section~\ref{sec:res-mechanism}), and nothing prevents the predicted flux from violating
-mass conservation or reversing direction in low-permeability regions. With a stream-function output the flux is a
-difference of the predicted field, mass is conserved exactly, the wall conditions are imposed, and the amplification does
-not grow with contrast. On SPE10 these properties outweigh everything else we varied: the loss, the backbone and the layer
-split change the size of the pressure failure but not the ranking. On low-contrast maps the amplification is weak and the
-pressure output, which is smoother and has simpler boundary conditions, is the better choice. The crossover lies between the
-channel maps (about one decade), where pressure wins, and the compressed SPE10 windows with $\alpha=0.25$ (1.7 decades) and the
-Egg model (at most 2.4 decades), where the stream function is slightly better.
+\textbf{When the output variable matters.} The loss, the backbone and the layer split change the size of the pressure
+failure on SPE10 but not the ranking, so the output layer, which fixes how field errors reach the flux
+(Section~\ref{sec:res-mechanism}), is the dominant design choice on high-contrast rock. On low-contrast maps the
+amplification is weak and the pressure output, which is smoother and has simpler boundary conditions, is the better choice.
+The crossover lies between the channel maps (about one decade), where pressure wins, and the compressed SPE10 windows with
+$\alpha=0.25$ (1.7 decades) and the Egg model (at most 2.4 decades), where the stream function is slightly better. Contrast
+can be computed from the permeability before any training, so it gives a practical rule for choosing the output.
+
+\textbf{Beyond porous media.} Divergence-free parametrisations are also used for surrogates of incompressible
+flows~\cite{richterpowell}. Our analysis suggests that their benefit is largest where the flux is derived through a strongly
+varying coefficient, as in Darcy flow, conduction in composites or flow through fractured media, and smaller where the target
+velocity field is itself smooth. Testing this on such problems is a natural extension.
 
 \textbf{Practical recommendations.} Surrogates of Darcy flow should be evaluated on the quantities that will be used: the
 face flux, the total flow and transport measures such as arrival times and lost particles, besides the pressure. Derived
@@ -546,7 +491,7 @@ the next step of this work.
 
 \textbf{Limitations.} The study is two-dimensional, steady and single-phase. All configurations use three seeds; the SPE10
 output comparison covers two backbones and three layer splits, the other data sets use one split each, transport scores use
-the first 24 test maps of each set, and the particle test of the edit study uses 12 map pairs. Neighbouring SPE10 layers are
+the first 24 test maps of each set. Neighbouring SPE10 layers are
 correlated, so layer splits are not fully independent. The pressure model has no separate total-flow output, which we address
 only by rescaling to the exact flow. Its pressure error of 43 to 60\% on SPE10 also suggests that the pressure of
 high-contrast rock is itself hard to learn with these backbones; a total-flow head, per-map normalisation or a
