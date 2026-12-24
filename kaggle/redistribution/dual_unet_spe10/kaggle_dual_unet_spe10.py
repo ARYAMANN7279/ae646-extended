@@ -6,7 +6,7 @@ t = glob.glob("/kaggle/input/**/ae646_redistribution_code.tar.gz", recursive=Tru
 if t:
     tarfile.open(t[0]).extractall(root)
 else:  # Kaggle unpacks archive datasets on mount
-    shutil.copytree(Path(glob.glob("/kaggle/input/**/src/redistribution/run.py", recursive=True)[0]).parents[2], root, dirs_exist_ok=True)
+    shutil.copytree(Path(glob.glob("/kaggle/input/**/src/redistribution/dual.py", recursive=True)[0]).parents[2], root, dirs_exist_ok=True)
 env = dict(os.environ, OMP_NUM_THREADS="4")
 rc = 0
 for args in [['--data', 'spe10', '--arch', 'unet', '--tag', '_unet']]:  # pressure output versus stream-function output

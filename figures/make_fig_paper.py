@@ -2,7 +2,7 @@
   fig_setup.pdf        problem set-up on one SPE10 test window: log permeability, reference pressure, stream function, flux
   fig_sensitivity.pdf  flux error caused by a smooth error in the predicted field, pressure against stream function, by contrast
   fig_fields.pdf       predicted flux magnitude of the pressure and stream-function FNO on SPE10 test windows (needs pred_*.npz)
-Run from the repository root:  python writeup/make_fig_paper.py [PRED_DIR]
+Run from the repository root:  python figures/make_fig_paper.py [PRED_DIR]
 """
 import json, sys, pathlib
 import numpy as np
@@ -71,7 +71,7 @@ def fig_sensitivity():
     for x, y in zip(dec, amp_s): ax[1].annotate(f"{y:.0f}", (x, y), xytext=(4, -8), textcoords="offset points", fontsize=6)
     ax[1].set_xlabel("Median permeability range of the windows (decades)"); ax[1].set_ylabel("Flux error / field error at 1%")
     ax[1].legend(fontsize=6, frameon=False, loc="center left"); ax[1].set_title("(b) amplification factor", fontsize=7)
-    fig.tight_layout(pad=0.3); fig.savefig(out / "fig_sensitivity.pdf", metadata={"Creator": None, "Producer": None}); plt.close(fig)
+    fig.tight_layout(pad=0.3); [fig.savefig(d / "fig_sensitivity.pdf", metadata={"Creator": None, "Producer": None}) for d in (out, root / "major_results")]; plt.close(fig)
 
 
 def fig_fields(pred_dir, maps=(7, 43)):

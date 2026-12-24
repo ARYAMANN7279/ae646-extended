@@ -74,5 +74,5 @@ c.set_title("(c) SPE10, particle tracking", loc="left", fontsize=7.5)
 for s in ax:
     for sp in ("top", "right"): s.spines[sp].set_visible(False)
 fig.tight_layout(pad=0.4, w_pad=0.8)
-for out in (here / "fig_main.pdf", here.parent / "paper/fig_main.pdf"):
+for out in (here.parent / "abstract/fig_main.pdf", here.parent / "paper/fig_main.pdf", here.parent / "major_results/fig_main.pdf"):
     fig.savefig(out, metadata={"CreationDate": None})
