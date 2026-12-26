@@ -36,3 +36,8 @@ abstract/*.png
 *.bbl
 *.blg
 *.out
+
+# Built documents live only in submission/ (run ./build.sh)
+abstract/*.pdf
+major_results/*.pdf
+paper/*.pdf

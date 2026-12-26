@@ -20,7 +20,7 @@ Aryamann Srivastava, Varun Sathaye, Atishay Jain, Vedant S. Tiwari, Sathesh Mari
 | `abstract/` | LaTeX source of the abstract |
 | `major_results/` | LaTeX source of the major-results document |
 | `paper/` | LaTeX source of the paper (Springer Nature template, author-year references) |
-| `figures/` | Scripts that draw every figure from the stored results |
+| `figures/` | Every figure (one copy, used by all three documents) and the scripts that draw them from the stored results |
 | `src/` | Finite-volume solver, models, training and scoring code |
 | `kaggle/` | The Kaggle jobs that trained the models |
 | `results/` | Stored results behind every number in the documents |
@@ -41,6 +41,7 @@ Aryamann Srivastava, Varun Sathaye, Atishay Jain, Vedant S. Tiwari, Sathesh Mari
 
 ```bash
 python figures/make_fig_main.py; python figures/make_fig_variable.py; python figures/make_fig_drop.py; python figures/make_fig_paper.py
-cd paper && tectonic main.tex
+./build.sh
 ```
-The abstract and major results build the same way with `tectonic` in their folders. Copy the three PDFs into `submission/` after any change.
+`build.sh` compiles the abstract, major results and paper with `tectonic` and writes the three PDFs straight into `submission/`.
+The paper source is also on Overleaf, where the figures sit next to `main.tex`.

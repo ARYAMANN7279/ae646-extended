@@ -54,5 +54,5 @@ b.set_ylabel("test error (%)"); b.set_title("(b) test error by training loss", f
 for ax in (a, b):
     ax.spines[["top", "right"]].set_visible(False); ax.grid(axis="y", color=GRID, lw=0.5, zorder=0)
 fig.tight_layout(pad=0.3)
-for out in (R / "paper/fig_drop.pdf", R / "major_results/fig_drop.pdf"):
+for out in (R / "figures/fig_drop.pdf",):
     fig.savefig(out); print("wrote", out)

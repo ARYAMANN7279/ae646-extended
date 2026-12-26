@@ -15,7 +15,7 @@ sys.path.insert(0, str(root))
 from src.redistribution import core
 from src.redistribution.dual import psi_from_qx
 
-out = root / "paper"
+out = root / "figures"
 plt.rcParams.update({"font.size": 7, "axes.linewidth": 0.6})
 
 
@@ -71,7 +71,7 @@ def fig_sensitivity():
     for x, y in zip(dec, amp_s): ax[1].annotate(f"{y:.0f}", (x, y), xytext=(4, -8), textcoords="offset points", fontsize=6)
     ax[1].set_xlabel("Median permeability range of the windows (decades)"); ax[1].set_ylabel("Flux error / field error at 1%")
     ax[1].legend(fontsize=6, frameon=False, loc="center left"); ax[1].set_title("(b) amplification factor", fontsize=7)
-    fig.tight_layout(pad=0.3); [fig.savefig(d / "fig_sensitivity.pdf", metadata={"Creator": None, "Producer": None}) for d in (out, root / "major_results")]; plt.close(fig)
+    fig.tight_layout(pad=0.3); fig.savefig(out / "fig_sensitivity.pdf", metadata={"Creator": None, "Producer": None}); plt.close(fig)
 
 
 def fig_fields(pred_dir, maps=(7, 43)):
