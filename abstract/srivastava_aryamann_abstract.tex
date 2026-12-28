@@ -16,20 +16,22 @@
 \end{center}
 
 Neural-network surrogates for flow in porous media are usually judged by how well they predict the pressure $u$. In practice
-engineers need the Darcy flux $q=-\kappa\nabla u$, which decides where the fluid goes and when it arrives.
-Public benchmarks such as PDEBench~\cite{pdebench} train Fourier neural operators (FNO)~\cite{fno} and U-Nets on maps of low
-permeability contrast, and several groups have built conservation into the network output~\cite{boon,clawno}. It has not been tested carefully whether the predicted variable itself matters on real rock, where the permeability changes by many orders of
-magnitude and every pressure error is multiplied by $\kappa$. We train the same FNO and U-Net backbones, with the same data, seeds
-and training budget, either to predict the pressure or to predict a stream function $\psi$, from which the flux follows by a discrete
-curl and conserves mass exactly. The models learn from $128\times128$ windows of the SPE10 reservoir model~\cite{spe10}, whose
-permeability spans more than six decades, and we track 400 particles through the predicted fields of 24 test maps. With the pressure
-output the median flux error is 1040\% for the FNO and 3070\% for the U-Net, worse than a uniform field given the exact total flow
-(86\%, Fig.~\ref{fig:main}a), and over 90\% of the particles never reach the outlet. With the stream function the errors fall to
-75\% and 59\%, and fewer than 4\% of the particles are lost (Fig.~\ref{fig:main}c). When we compress the permeability range of the same rock, the advantage of the stream function shrinks from 14 times to 1.3 times
-(Fig.~\ref{fig:main}b). A small smooth error added to the exact pressure grows 1400 to 2000 times in the flux, whereas the same error added to the exact stream function grows only
-about 11 times. The result holds
-on two other layer splits of SPE10 and on the Egg reservoir model, while on synthetic channel maps with only tenfold contrast the
-pressure output gives the lower flux error. The full paper adds a low-contrast study and loss ablations.
+engineers need the Darcy flux $q=-\kappa\nabla u$, which decides where the fluid goes and when it arrives. Public benchmarks such as
+PDEBench~\cite{pdebench} train Fourier neural operators (FNO)~\cite{fno} and U-Nets on maps of low permeability contrast, and several
+groups have built conservation into the network output~\cite{boon,clawno}. It has not been tested carefully whether the predicted
+variable itself matters on real rock with very high permeability contrast, where every pressure error is multiplied by $\kappa$. We
+train the same FNO and U-Net backbones, with the same data, seeds and training budget, either to predict the pressure or to predict
+a stream function $\psi$, from which the flux follows by a discrete curl and conserves mass exactly. The data are $128\times128$
+windows cut from the SPE10 reservoir model~\cite{spe10}, where the permeability varies by more than six orders of magnitude, and we
+follow 400 particles through the predicted flow on each of 24 test maps. Predicting the pressure gives a median flux error of
+1040\% for the FNO and 3070\% for the U-Net. This is worse than simply assuming uniform flow at the correct total rate (86\%,
+Fig.~\ref{fig:main}a), and more than 90\% of the particles never reach the outlet. With the stream function the errors fall to
+75\% and 59\%, and fewer than 4\% of the particles are lost (Fig.~\ref{fig:main}c). When we compress the permeability range of the
+same rock, the advantage of the stream function shrinks from 14 times to 1.3 times (Fig.~\ref{fig:main}b). A small smooth error
+added to the exact pressure grows 1400 to 2000 times in the flux, whereas the same error added to the exact stream function grows
+only about 11 times. The result holds on two other layer splits of SPE10 and on the Egg reservoir model, while on synthetic channel
+maps with only tenfold contrast the pressure output gives the lower flux error. The full paper adds a low-contrast study and loss
+ablations.
 
 \begin{figure}[h]
 \centering\includegraphics[width=\textwidth]{fig_main.pdf}
