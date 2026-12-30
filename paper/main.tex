@@ -34,9 +34,9 @@ standard target for machine-learned surrogates. Neural operators such as the Fou
 DeepONet \citep{deeponet} learn the map from a permeability field $\kappa$ to the solution and can evaluate it quickly
 than a numerical solver once trained.
 
-In the public benchmarks that drive this field, the surrogate predicts the pressure $u$ and is ranked by the relative
-$L^2$ error of $u$ \citep{fno,pdebench}. Applications use different quantities. The engineer needs the Darcy flux
-$\boldsymbol q=-\kappa\nabla u$: the total flow through the domain, its distribution over the formation, the paths that
+In the public benchmarks that drive this field, the surrogate predicts the pressure $p$ and is ranked by the relative
+$L^2$ error of $p$ \citep{fno,pdebench}. Applications use different quantities. The engineer needs the Darcy flux
+$\boldsymbol q=-\kappa\nabla p$: the total flow through the domain, its distribution over the formation, the paths that
 carry it, and the time a tracer or a displacement front takes to arrive. These quantities depend on the gradient of the
 pressure multiplied by a permeability that may vary over several orders of magnitude, so a small pressure error can become a
 large flux error, and the same error is carried into every scalar transported by the flow. Several groups have built conservation into network outputs \citep{richterpowell,clawno,boon}, but these
@@ -95,23 +95,23 @@ effect on flux and transport accuracy on these models; our literature search was
 We consider steady, incompressible, single-phase Darcy flow on the unit square $\Omega=(0,1)^2$ with scalar permeability
 $\kappa(\boldsymbol x)>0$:
 \begin{equation}
-\nabla\cdot\boldsymbol q=0,\qquad \boldsymbol q=-\kappa\nabla u\quad\text{in }\Omega,\label{eq:darcy}
+\nabla\cdot\boldsymbol q=0,\qquad \boldsymbol q=-\kappa\nabla p\quad\text{in }\Omega,\label{eq:darcy}
 \end{equation}
-with $u=1$ on the left edge (inlet), $u=0$ on the right edge (outlet) and $\boldsymbol q\cdot\boldsymbol n=0$ on the top
+with $p=1$ on the left edge (inlet), $p=0$ on the right edge (outlet) and $\boldsymbol q\cdot\boldsymbol n=0$ on the top
 and bottom walls. The viscosity is absorbed into $\kappa$. The total flow rate $Q$ through any vertical section equals the
 flow through the outlet, and because the pressure drop and the length are both one, $Q$ is also the effective permeability
 of the map in the flow direction.
 
 \subsection{Finite-volume discretisation}
-The domain is divided into $n\times n$ square cells with $n=128$, and $u_{ij}$ is the pressure in cell $(i,j)$, with $i$
+The domain is divided into $n\times n$ square cells with $n=128$, and $p_{ij}$ is the pressure in cell $(i,j)$, with $i$
 counting rows in $y$ and $j$ columns in $x$. We use the two-point flux approximation with the harmonic mean of the
 permeability at each face. The flux through the face between cells $(i,j)$ and $(i,j+1)$, per unit depth and in units
 where the cell size cancels, is
 \begin{equation}
-q^x_{i,j+1/2}=\frac{2\kappa_{ij}\kappa_{i,j+1}}{\kappa_{ij}+\kappa_{i,j+1}}\,(u_{ij}-u_{i,j+1}),\label{eq:face}
+q^x_{i,j+1/2}=\frac{2\kappa_{ij}\kappa_{i,j+1}}{\kappa_{ij}+\kappa_{i,j+1}}\,(p_{ij}-p_{i,j+1}),\label{eq:face}
 \end{equation}
 and similarly in $y$. On the inlet and outlet faces the distance to the boundary is half a cell, which gives
-$q^x_{i,1/2}=2\kappa_{i1}(1-u_{i1})$ and $q^x_{i,n+1/2}=2\kappa_{in}u_{in}$, and the wall fluxes are zero. Requiring the net
+$q^x_{i,1/2}=2\kappa_{i1}(1-p_{i1})$ and $q^x_{i,n+1/2}=2\kappa_{in}p_{in}$, and the wall fluxes are zero. Requiring the net
 flux of every cell to vanish gives a sparse symmetric positive-definite linear system, solved with a sparse direct solver.
 The resulting face fluxes conserve mass in every cell to round-off, and $Q=\sum_i q^x_{i,n+1/2}$. For the benchmark study of
 Section~\ref{sec:res-pdebench} the reference pressure is computed on a $256\times256$ grid, in which every cell is split into $2\times2$ cells of the same
@@ -196,7 +196,7 @@ coordinates. In the benchmark study of Section~\ref{sec:res-pdebench} the FNO ha
 DeepONet \citep{deeponet} is included as a third architecture.
 
 \subsection{Pressure output}
-The pressure model predicts $u$ at the cell centres. Its flux is obtained exactly as for the reference, through
+The pressure model predicts $p$ at the cell centres. Its flux is obtained exactly as for the reference, through
 Eq.~\eqref{eq:face} and the boundary formulas, so that a surrogate is judged on what an engineer would compute from its
 output. The flux therefore involves the product of the predicted pressure differences with the face permeability.
 
@@ -218,7 +218,7 @@ the number of epochs.
 With $\|\cdot\|$ the Euclidean norm over all cells or faces of a map and $e(a,b)=\|a-b\|/\|b\|$ the relative error, the
 pressure model in the output comparison minimises
 \begin{equation}
-\mathcal L_u=e(\hat u,u)+0.5\,e(\hat{\boldsymbol q},\boldsymbol q),\label{eq:lu}
+\mathcal L_p=e(\hat p,p)+0.5\,e(\hat{\boldsymbol q},\boldsymbol q),\label{eq:lu}
 \end{equation}
 and the stream-function model minimises
 \begin{equation}
@@ -242,7 +242,7 @@ with batches of 16, a learning rate of $10^{-3}$, a relative $L^2$ loss plus the
 the checkpoint with the lowest validation pressure error is kept.
 
 \section{Evaluation}\label{sec:metrics}
-\textbf{Field and flux errors.} The pressure error is $e(\hat u,u)$ per map. The flux error is $e(\hat{\boldsymbol
+\textbf{Field and flux errors.} The pressure error is $e(\hat p,p)$ per map. The flux error is $e(\hat{\boldsymbol
 q},\boldsymbol q)$ over all horizontal and vertical faces of a map, and we report its median over the test maps; with
 high-contrast maps the mean is dominated by a few maps. To separate the total flow from its distribution we also report the
 factor by which the predicted total flow is wrong, $\exp|\log(\hat Q/Q)|$, and the flux error after rescaling each predicted
@@ -343,7 +343,7 @@ The pressure models are not accurate in pressure either on this rock: the median
 error. To isolate this from training, we take the exact solutions on the 60 unedited SPE10 test windows, add a smooth random
 perturbation of prescribed relative size $\varepsilon$ to either the pressure or the normalised stream function, and compute
 the resulting flux error. The perturbation contains only the lowest eight Fourier modes in each direction and vanishes where
-the field is prescribed (the inlet and outlet for $u$, the walls for $\phi$), and three random draws are taken per window.
+the field is prescribed (the inlet and outlet for $p$, the walls for $\phi$), and three random draws are taken per window.
 The same is done for the contrast-compressed windows with $\alpha=0.25$ and $0.5$.
 
 The flux error grows linearly with $\varepsilon$ for both fields (Fig.~\ref{fig:sens}a), so each case is characterised by an

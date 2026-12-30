@@ -20,8 +20,8 @@ Corresponding author: Aryamann Srivastava (aryamanns23@iitk.ac.in)}
 \section{Introduction}
 Neural operators such as the Fourier neural operator (FNO) are trained to replace numerical solvers of partial differential
 equations, and steady Darcy flow through heterogeneous porous media is one of their standard test problems. In public
-benchmarks the network maps a permeability field $\kappa$ to the pressure $u$ and is ranked by the relative $L^2$ error of
-$u$. Applications in groundwater and reservoir engineering use the Darcy flux $q=-\kappa\nabla u$ instead: how much fluid
+benchmarks the network maps a permeability field $\kappa$ to the pressure $p$ and is ranked by the relative $L^2$ error of
+$p$. Applications in groundwater and reservoir engineering use the Darcy flux $q=-\kappa\nabla p$ instead: how much fluid
 passes through each region, which paths carry it and how long it takes to arrive. This document reports how pressure
 accuracy translates into flux and transport accuracy, and how the choice of predicted variable affects the result on real,
 high-contrast rock. The main findings are:
@@ -39,8 +39,8 @@ gives the lower flux error.
 \end{enumerate}
 
 \section{Problem and methods}
-\textbf{Flow problem.} We solve $-\nabla\cdot(\kappa\nabla u)=0$ on the unit square with $u=1$ on the left (inlet) edge,
-$u=0$ on the right (outlet) edge and no flow through the top and bottom walls, on $128\times128$ cells. Reference solutions
+\textbf{Flow problem.} We solve $-\nabla\cdot(\kappa\nabla p)=0$ on the unit square with $p=1$ on the left (inlet) edge,
+$p=0$ on the right (outlet) edge and no flow through the top and bottom walls, on $128\times128$ cells. Reference solutions
 come from a two-point finite-volume solver with harmonic averaging of $\kappa$ at cell faces, solved on a $256\times256$ grid
 and averaged back to $128\times128$. The flux is evaluated on every cell face.
 

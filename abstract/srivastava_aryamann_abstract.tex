@@ -15,8 +15,8 @@
 {\fontsize{9}{10}\textit{Corresponding author: Aryamann Srivastava (aryamanns23@iitk.ac.in)}}
 \end{center}
 
-Neural networks for flow in porous media are usually judged by how well they predict the pressure $u$. In practice
-we need the Darcy flux $q=-\kappa\nabla u$ because it determines flow paths and arrival times. Benchmarks such as
+Neural networks for flow in porous media are usually judged by how well they predict the pressure $p$. In practice
+we need the Darcy flux $q=-\kappa\nabla p$ because it determines flow paths and arrival times. Benchmarks such as
 PDEBench~\cite{pdebench} train FNOs~\cite{fno} and U-Nets on maps of low permeability contrast.
 Several groups have also built mass conservation into the network output~\cite{boon,clawno}. It is not known whether
 the predicted variable itself matters on real rock with very high contrast, where every pressure error is multiplied

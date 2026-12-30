@@ -35,7 +35,7 @@ def fig_setup():
     k = window(); u = core.fv_solve(k); qx, qy = core.np_faces(u, k)
     psi = psi_from_qx(qx); Q = psi[-1].mean(); s = cell_speed(qx, qy)
     fig, ax = plt.subplots(1, 4, figsize=(6.3, 1.75))
-    panels = [(np.log10(k), "(a) $\\log_{10}\\kappa$", "viridis"), (u, "(b) pressure $u$", "coolwarm"),
+    panels = [(np.log10(k), "(a) $\\log_{10}\\kappa$", "viridis"), (u, "(b) pressure $p$", "coolwarm"),
               (psi / Q, "(c) stream function $\\psi/Q$", "Greys"), (np.log10(s / s.max() + 1e-12), "(d) $\\log_{10}|q|/|q|_{\\max}$", "magma")]
     for a, (f, t, cm) in zip(ax, panels):
         vmin = max(f.min(), -6) if "q|" in t else None
