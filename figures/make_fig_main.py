@@ -52,7 +52,7 @@ for k, mk, lab in (("pressure", "white", "pressure"), ("stream", "black", "strea
 b.plot(al, [U(sweep[t]) for t in al], color="0.5", ls="--", lw=0.8, label="uniform, exact flow")
 for t in al:
     p = np.mean(pct(sweep[t]["runs"]["pressure"], "flux_median")); s_ = np.mean(pct(sweep[t]["runs"]["stream"], "flux_median"))
-    b.annotate((f"{p / s_:.0f}x" if p / s_ >= 10 else f"{p / s_:.1f}x"), (t, np.sqrt(p * s_)), xytext=(6, 0), textcoords="offset points", fontsize=6.5, va="center", ha="left")
+    b.annotate((f"{p / s_:.0f}x" if p / s_ >= 10 else f"{p / s_:.1f}x"), (t, np.sqrt(p * s_)), xytext=(6, 0), textcoords="offset points", fontsize=6.5, va="center", ha="left", zorder=5, bbox=dict(boxstyle="square,pad=0.1", fc="white", ec="none"))
 b.set_yscale("log"); b.set_ylim(15, 4000); b.set_xticks(al, ["0.25", "0.5", "1"]); b.set_xlim(0.15, 1.35)
 b.set_xlabel("share of log-permeability range"); b.legend(frameon=False, fontsize=5.5, loc="upper left", handlelength=1.6, borderaxespad=0.1)
 b.set_title("(b) FNO, contrast sweep", loc="left", fontsize=7.5)
@@ -75,4 +75,4 @@ for s in ax:
     for sp in ("top", "right"): s.spines[sp].set_visible(False)
 fig.tight_layout(pad=0.4, w_pad=0.8)
 for out in (here / "fig_main.pdf",):
-    fig.savefig(out, metadata={"CreationDate": None})
+    fig.savefig(out, metadata={"CreationDate": None}, bbox_inches="tight", pad_inches=0.02)

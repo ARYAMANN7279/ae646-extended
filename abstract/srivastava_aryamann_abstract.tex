@@ -11,21 +11,20 @@
 \begin{center}
 {\fontsize{16}{19}\selectfont\textbf{Pressure or stream function? The output variable of neural-operator Darcy surrogates on high-contrast rock}}\\[0.15cm]
 \normalsize\textbf{Aryamann Srivastava$^{1}$, Atishay Jain$^{2}$, Varun Sathaye$^{1}$, Vedant S. Tiwari$^{2}$, Sathesh Mariappan$^{1}$}\\
-{\fontsize{9}{10}\selectfont\textit{$^1$Department of Aerospace Engineering and $^2$Department of Civil Engineering, Indian Institute of Technology Kanpur, India}}\\
+{\fontsize{9}{10}\selectfont\textit{$^1$Department of Aerospace Engineering, Indian Institute of Technology Kanpur, India}\\ \textit{$^2$Department of Civil Engineering, Indian Institute of Technology Kanpur, India}\par}
 {\fontsize{9}{10}\textit{Corresponding author: Aryamann Srivastava (aryamanns23@iitk.ac.in)}}
 \end{center}
 
 Neural networks are widely used to predict flow in porous media such as aquifers, CO$_2$ storage sites and oil and gas reservoirs. They are trained and judged on the pressure $p$. However, what matters in practice is the Darcy
 flux $q=-\kappa\nabla p$, the volume of fluid crossing a unit area per unit time, where $\kappa$ is the rock permeability divided by the fluid viscosity. The flux sets flow paths and arrival times and the same equation governs steady heat conduction and
-electric current in heterogeneous materials. Benchmarks such as PDEBench~\cite{pdebench} train FNOs~\cite{fno} and
+electric current in heterogeneous materials. Benchmarks such as PDEBench~\cite{pdebench} train Fourier neural operators (FNOs)~\cite{fno} and
 U-Nets on maps whose permeability varies by only about one order of magnitude and several groups have built mass conservation into the network
 output~\cite{boon,clawno}. Whether the predicted variable matters on real rock with very high contrast, where every
 pressure error is multiplied by $\kappa$, has not been tested. We train the same FNO and U-Net backbones with the
 same data, seeds and budget to predict either $p$ or a stream function $\psi$, whose discrete curl gives a flux that
 conserves mass exactly. The data are $128\times128$ windows of the SPE10 reservoir model~\cite{spe10}, whose
 permeability spans more than six orders of magnitude. We track 400 particles through the predicted flow on 24 test maps. With the pressure
-output the median relative flux error is 1040\% for the FNO and 3070\% for the U-Net. This is worse than uniform flow at the
-correct rate (86\% in Fig.~\ref{fig:main}a) and more than 90\% of particles never reach the outlet. With the stream
+output the median relative flux error is 1040\% for the FNO and 3070\% for the U-Net. This is worse than uniform flow at the exact rate (86\% in Fig.~\ref{fig:main}a) and more than 90\% of particles never reach the outlet. With the stream
 function the errors fall to 75\% and 59\% and fewer than 4\% of particles are lost (Fig.~\ref{fig:main}c).
 Compressing the permeability range of the same rock decreases this advantage from 14 times to 1.3 times
 (Fig.~\ref{fig:main}b). A small smooth error in the true pressure grows 1400 to 2000 times in the flux, against
@@ -35,7 +34,7 @@ ablations.
 
 \begin{figure}[h]
 \centering\includegraphics[width=\textwidth]{fig_main.pdf}
-\vspace{-8pt}\caption{\small Open markers are pressure, filled markers are the stream function and the dashed line marks uniform flow at the exact rate. (a) SPE10 test layers. (b) FNO on compressed contrast. (c) Lost particles (bars are means).}
+\vspace{-14pt}\caption{\small Open markers are pressure, filled markers are the stream function and the dashed line marks uniform flow at the exact rate. (a) SPE10 test layers. (b) FNO on compressed contrast. (c) Lost particles (bars are means).}
 \label{fig:main}
 \end{figure}
 \vspace{-0.85cm}
