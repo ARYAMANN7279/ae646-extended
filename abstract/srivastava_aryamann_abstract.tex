@@ -15,7 +15,7 @@
 {\fontsize{9}{10}\textit{Corresponding author: Aryamann Srivastava (aryamanns23@iitk.ac.in)}}
 \end{center}
 
-Neural networks are being used to predict flow in porous media such as aquifers, CO$_2$ storage sites and oil and gas reservoirs. They are trained and judged on the pressure $p$. However, what matters in practice is the Darcy
+Neural networks are widely used to predict flow in porous media such as aquifers, CO$_2$ storage sites and oil and gas reservoirs. They are trained and judged on the pressure $p$. However, what matters in practice is the Darcy
 flux $q=-\kappa\nabla p$, the volume of fluid crossing a unit area per unit time, where $\kappa$ is the rock permeability divided by the fluid viscosity. The flux sets flow paths and arrival times and the same equation governs steady heat conduction and
 electric current in heterogeneous materials. Benchmarks such as PDEBench~\cite{pdebench} train FNOs~\cite{fno} and
 U-Nets on maps whose permeability varies by only about one order of magnitude and several groups have built mass conservation into the network
@@ -23,15 +23,14 @@ output~\cite{boon,clawno}. Whether the predicted variable matters on real rock w
 pressure error is multiplied by $\kappa$, has not been tested. We train the same FNO and U-Net backbones with the
 same data, seeds and budget to predict either $p$ or a stream function $\psi$, whose discrete curl gives a flux that
 conserves mass exactly. The data are $128\times128$ windows of the SPE10 reservoir model~\cite{spe10}, whose
-permeability spans more than six orders of magnitude and we track 400 particles through the predicted flow on each of 24 test maps. With the pressure
+permeability spans more than six orders of magnitude and we track 400 particles through the predicted flow on 24 test maps. With the pressure
 output the median relative flux error is 1040\% for the FNO and 3070\% for the U-Net. This is worse than uniform flow at the
 correct rate (86\% in Fig.~\ref{fig:main}a) and more than 90\% of particles never reach the outlet. With the stream
-function the errors fall to 75\% and 59\%, and fewer than 4\% of particles are lost (Fig.~\ref{fig:main}c).
+function the errors fall to 75\% and 59\% and fewer than 4\% of particles are lost (Fig.~\ref{fig:main}c).
 Compressing the permeability range of the same rock decreases this advantage from 14 times to 1.3 times
 (Fig.~\ref{fig:main}b). A small smooth error in the true pressure grows 1400 to 2000 times in the flux, against
 about 11 times for the stream function. The ranking holds on two other SPE10 layer splits and on a second
-reservoir, the Egg model~\cite{egg}. On channel maps with tenfold contrast the pressure output is better, so the
-stream function pays off mainly at extreme contrast. The full paper adds results at low contrast and loss
+reservoir, the Egg model~\cite{egg}. On channel maps with tenfold contrast the pressure output is better, implying the stream function pays off mainly at extreme contrast. The full paper adds results at low contrast and loss
 ablations.
 
 \begin{figure}[h]
