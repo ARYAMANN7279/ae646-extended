@@ -41,3 +41,6 @@ abstract/*.png
 abstract/*.pdf
 major_results/*.pdf
 paper/*.pdf
+
+# Personal admin forms (signature, roll number): local only, never pushed
+admin/
